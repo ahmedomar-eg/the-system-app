@@ -378,8 +378,14 @@ canvas.chart{width:100%;height:100%;display:block;border-radius:8px}
 .tl-item .when{font-family:var(--mono);font-size:10px;color:var(--dim2);display:block;margin-bottom:1px}
 
 /* misc */
-.scroll-x{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.scroll-x{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;
+  scroll-behavior:smooth;padding-inline-end:6px;position:relative}
 .scroll-x::-webkit-scrollbar{display:none}
+.scroll-x.fade-r{-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 30px),transparent 100%);
+  mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 30px),transparent 100%)}
+.scroll-x.fade-l{-webkit-mask-image:linear-gradient(to left,#000 0,#000 calc(100% - 30px),transparent 100%);
+  mask-image:linear-gradient(to left,#000 0,#000 calc(100% - 30px),transparent 100%)}
+@media (max-width:420px){.chip{padding:5px 9px;font-size:11.5px}}
 .chip{padding:6px 11px;border-radius:99px;border:1px solid var(--line);background:rgba(10,20,36,.7);
   font-size:12px;color:var(--dim);white-space:nowrap;cursor:pointer;font-family:var(--font)}
 .chip.on{color:var(--cyan);border-color:var(--line2);background:rgba(53,230,255,.12);box-shadow:0 0 12px rgba(53,230,255,.2)}
@@ -583,9 +589,13 @@ const DAILY_POOL = [
   { cat: 'business',   name: 'جلسة كليبنج ٦٠ دقيقة', desc: 'مونتاج أو بحث عن كامبينات. شغل فعلي مش تفكير.',            diff: 'hard' },
   { cat: 'discipline', name: 'بلوك ٣٠ دقيقة بدون سوشيال', desc: 'نص ساعة كاملة من غير فيدز ولا ريلز.',                 diff: 'normal' },
   { cat: 'discipline', name: 'رتب مكانك',            desc: '٥ دقايق ترتيب للمكتب أو الأوضة.',                          diff: 'easy' },
-  { cat: 'faith',      name: 'ورد القرآن',           desc: 'صفحتين قرآن على الأقل.',                                   diff: 'normal', prog: [0, 2] },
-  { cat: 'faith',      name: 'أذكار الصباح والمساء', desc: 'الورد كامل في وقته.',                                       diff: 'easy' }
 ];
+/* PACKS: the generic pack always exists; a private build adds its own entry. */
+const PACKS = {
+  generic: { ar: 'الباقة العامة', desc: 'مهام يومية بتتولّد حسب شدتك المختارة' }
+};
+
+
 const WEEKLY_POOL = [
   { cat: 'business', name: 'سلّم كليب واحد', desc: 'كليب كامل جاهز للنشر على قناتك.', diff: 'hard' },
   { cat: 'study',    name: 'أنجز أسبوع مذاكرة', desc: '٥ أيام مذاكرة على الأقل هذا الأسبوع.', diff: 'hard' },
@@ -733,7 +743,7 @@ function freshState() {
       name: 'اللاعب', level: 1, xp: 0, gold: 0, sp: 0, skillPoints: 0, rank: 'E',
       attrs: { STR: 10, AGI: 10, VIT: 10, INT: 10, PER: 10, DISC: 10, WIL: 10 },
       titles: ['مبتدئ'], activeTitle: 'مبتدئ',
-      streak: 0, bestStreak: 0, shields: 0,
+      streak: 0, bestStreak: 0, shields: 0, pack: '',
       goals: '', schedule: '', diffPref: 'normal',
       questsDone: 0, questsFailed: 0, bossWins: 0, dungeons: 0
     },
@@ -773,10 +783,8 @@ function loadState() {
 
 let saveTimer = null;
 function save() {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(S));
-    syncSystemNotifications();
-  } catch (e) { console.error('save failed', e); }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+  catch (e) { console.error('save failed', e); }
 }
 function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 120); }
 
@@ -805,6 +813,7 @@ function equipBonus() {
 }
 
 function questReward(q) {
+  if (q.track) return { xp: 0, gold: 0 };   // tracked actions are recorded, never scored
   const d = DIFFS[q.diff] || DIFFS.normal, t = TYPES[q.type] || TYPES.custom;
   let xp = d.xp * t.mult, gold = d.gold * t.mult;
   const sk = S.skills, eb = equipBonus();
@@ -926,7 +935,7 @@ function makeQuest(o) {
   const base = {
     id: uid('q'), name: '', desc: '', type: 'custom', diff: 'normal', cat: 'custom',
     prog: { cur: 0, max: 1 }, deadline: null, status: 'active', created: nowISO(),
-    doneAt: null, failAt: null, reminded: false, source: 'user', weekly: false
+    doneAt: null, failAt: null, reminded: false, source: 'user', weekly: false, track: false
   };
   return Object.assign(base, o);
 }
@@ -944,16 +953,22 @@ function completeQuest(id) {
   const r = questReward(q);
   q.status = 'done'; q.doneAt = nowISO();
   q.xp = r.xp; q.gold = r.gold;
-  S.player.questsDone++;
+  if (!q.track) S.player.questsDone++;
   S.stats.byCat[q.cat] = (S.stats.byCat[q.cat] || 0) + 1;
   evoBump(todayKey(), 'done', 1);
   const e = ensureEvo(todayKey()); e.byCat[q.cat] = (e.byCat[q.cat] || 0) + 1;
   addXP(r.xp, 'إكمال: ' + q.name, 'q:' + q.id);
   addGold(r.gold, 'إكمال: ' + q.name, 'q:' + q.id);
-  log('quest', 'أكملت: ' + q.name + ' (+' + r.xp + ' XP، +' + r.gold + ' ذهب)');
-  SFX.play('complete');
-  voice('تم إكمال المهمة');
-  toast('+' + r.xp + ' XP  ·  +' + r.gold + ' \u25C8', 'xp');
+  if (q.track) {
+    log('quest', 'سجّلت: ' + q.name + ' (متابعة، من غير نقاط)');
+    SFX.play('complete');
+    toast('✓ ' + q.name + ' — متابعة', 'ok');
+  } else {
+    log('quest', 'أكملت: ' + q.name + ' (+' + r.xp + ' XP، +' + r.gold + ' ذهب)');
+    SFX.play('complete');
+    voice('تم إكمال المهمة');
+    toast('+' + r.xp + ' XP  ·  +' + r.gold + ' \u25C8', 'xp');
+  }
   // perfect day
   const dailies = S.quests.filter(x => x.type === 'daily' && x.dayKey === S.day.key);
   if (dailies.length && dailies.every(x => x.status !== 'active')) {
@@ -1051,16 +1066,16 @@ function exemptPenalty(penId, reason) {
 /* --------------------------- generation --------------------------- */
 function genDaily(force) {
   if (S.settings.recovery && !force) { log('system', 'وضع الاستشفاء مفعّل — مفيش مهام جديدة'); return; }
+  const dl = endOfDayDeadline();
   const count = { light: 3, normal: 5, intense: 7 }[S.player.diffPref] || 5;
   const rnd = seededRand(hashStr(S.day.key + ':' + S.day.seq));
   const pool = DAILY_POOL.slice();
   // Fisher-Yates with the day seed: same day, same quests
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   const picked = pool.slice(0, Math.min(count, pool.length));
-  const dl = endOfDayDeadline();
   picked.forEach(p => {
     const q = addQuest({
-      name: p.name, desc: p.desc, type: 'daily', diff: p.diff, cat: p.cat,
+      name: p.name, desc: p.desc, type: 'daily', diff: p.diff, cat: p.cat, track: !!p.track,
       prog: p.prog ? { cur: p.prog[0], max: p.prog[1] } : { cur: 0, max: 1 },
       deadline: dl, dayKey: S.day.key, source: 'system'
     });
@@ -1112,7 +1127,6 @@ function rollEmergency() {
 /* --------------------------- day rollover --------------------------- */
 function rollDay() {
   const k = todayKey();
-  // Never rewind a saved game day when updating from v1 or changing the reset time.
   if (S.day.key && S.day.key >= k) return false;
   const first = !S.day.key;
   if (!first) {
@@ -1311,44 +1325,10 @@ function useItem(invIdx) {
 }
 
 /* --------------------------- notifications --------------------------- */
-let androidNotificationAllowed = null;
-let lastNativeSchedule = '';
-const androidShell = () => location.hostname === 'appassets.androidplatform.net';
-const nativeNotifications = () => androidShell() && typeof window.SystemAndroid?.postMessage === 'function';
-function sendNative(obj) { if (nativeNotifications()) window.SystemAndroid.postMessage(JSON.stringify(obj)); }
-function syncSystemNotifications() {
-  if (!nativeNotifications()) return;
-  // Read the same persisted record v1 already uses. Do not migrate or clear it.
-  const state = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-  if (!state || typeof state.settings?.notify !== 'boolean' || !Number.isInteger(state.settings.resetHour)) return;
-  const deadlines = (Array.isArray(state.quests) ? state.quests : [])
-    .filter(q => q.status === 'active' && q.deadline).map(q => Date.parse(q.deadline))
-    .filter(d => Number.isFinite(d) && d > Date.now()).sort((a,b) => a-b).slice(0, 300);
-  const schedule = {enabled: state.settings.notify && !!state.introDone, resetHour: state.settings.resetHour,
-    recovery: !!state.settings.recovery, sound: !state.settings.silent && !!state.settings.sfx?.quest, deadlines};
-  const version = JSON.stringify(schedule);
-  if (version !== lastNativeSchedule) { sendNative({type: 'sync', schedule}); lastNativeSchedule = version; }
-}
-window.systemNotificationPermission = function (allowed) {
-  androidNotificationAllowed = allowed;
-  lastNativeSchedule = '';
-  if (!S) return;
-  syncSystemNotifications();
-  if (CUR === 'settings') render();
-};
 function canNotify() {
-  if (androidShell()) return androidNotificationAllowed === true;
   return ('Notification' in window) && Notification.permission === 'granted';
 }
 async function askNotify() {
-  if (androidShell()) {
-    if (!nativeNotifications()) { toast('حدّث Android System WebView لتفعيل الإشعارات', 'warn'); return false; }
-    if (S.settings.notify) { S.settings.notify = false; save(); toast('إشعارات النظام اتقفلت', 'ok'); return false; }
-    S.settings.notify = true;
-    save();
-    if (!canNotify()) sendNative({type: 'permission'});
-    return true;
-  }
   if (!('Notification' in window)) { toast('المتصفح ده مش بيدعم الإشعارات', 'warn'); return false; }
   try {
     const p = await Notification.requestPermission();
@@ -1364,8 +1344,8 @@ function notify(title, body, opts) {
   log('notify', title + (body ? ' — ' + body : ''));
   if (!S.settings.silent) toast(title + (body ? ' · ' + body : ''), opts.kind || 'xp');
   if (opts.sfx !== false) SFX.play(opts.sfxName || 'ach');
-  if (!androidShell() && S.settings.notify && canNotify()) {
-    try { new Notification(title, { body: body || '', tag: opts.tag || 'system', icon: 'icon-192.png' }); } catch (e) { }
+  if (S.settings.notify && canNotify()) {
+    try { new Notification(T(title), { body: T(body || ''), tag: opts.tag || 'system', icon: 'icon-192.png' }); } catch (e) { }
   }
   saveSoon();
 }
@@ -1422,12 +1402,13 @@ function voice(text) {
   lastVoice = now;
   try {
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ar-EG';
+    const u = new SpeechSynthesisUtterance(T(text));
+    u.lang = lang() === 'en' ? 'en-US' : 'ar-EG';
     u.volume = clamp(S.settings.volume, 0, 1);
     u.rate = 0.98; u.pitch = 0.85;
     const vs = window.speechSynthesis.getVoices() || [];
-    const arv = vs.find(v => (v.lang || '').toLowerCase().indexOf('ar') === 0);
+    const want = lang() === 'en' ? 'en' : 'ar';
+    const arv = vs.find(v => (v.lang || '').toLowerCase().indexOf(want) === 0);
     if (arv) u.voice = arv;
     window.speechSynthesis.speak(u);
   } catch (e) { }
@@ -1441,6 +1422,7 @@ function toast(msg, kind) {
   el.className = 'toast ' + (kind || '');
   const hasArabic = /[\u0600-\u06FF]/.test(msg);
   el.innerHTML = '<span' + (hasArabic ? '' : ' dir="ltr"') + '>' + esc(msg) + '</span>';
+  el.querySelectorAll('span').forEach(sp => { sp.textContent = T(sp.textContent); });
   root.appendChild(el);
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, 2600);
 }
@@ -1450,6 +1432,7 @@ function openModal(title, body, foot) {
   root.innerHTML = '<div class="modal"><div class="modal-bg" data-act="modal-close"></div>' +
     '<div class="modal-box"><h3>' + esc(title) + '</h3><div id="modal-body">' + body + '</div>' +
     (foot ? '<div class="btn-row" style="margin-top:14px">' + foot + '</div>' : '') + '</div></div>';
+  localize(root);
 }
 function closeModal() { $('#modal-root').innerHTML = ''; }
 
@@ -1481,19 +1464,6 @@ function go(scr) {
 }
 ACTIONS['go'] = ds => go(ds.scr);
 
-// Android Back closes the top layer first, then returns to the home screen.
-window.systemAndroidBack = function () {
-  if ($('#modal-root').firstElementChild) { closeModal(); return true; }
-  if ($('#drawer').classList.contains('open')) { closeDrawer(); return true; }
-  const overlay = $('#awaken');
-  if (overlay && !overlay.classList.contains('hidden') && overlay.querySelector('[data-act="login-skip"]')) {
-    hideLogin(); return true;
-  }
-  if (CUR !== 'home') { go('home'); return true; }
-  return false;
-};
-
-
 function render() {
   renderHUD();
   renderNav();
@@ -1505,6 +1475,7 @@ function render() {
   }[CUR] || scrHome;
   const view = $('#view');
   view.innerHTML = '<div class="screen">' + fn() + '</div>';
+  localize(view);
   afterRender();
   saveSoon();
 }
@@ -1528,6 +1499,7 @@ function renderHUD() {
       '<div class="xp-bar"><div class="xp-fill" style="width:' + (xpPct() * 100).toFixed(1) + '%"></div></div>' +
       '<div class="xp-txt">' + p.xp + ' / ' + xpNeed(p.level) + ' XP</div>' +
     '</div>';
+  localize($('#hud'));
 }
 
 function renderNav() {
@@ -1548,6 +1520,7 @@ function renderNav() {
       badge + '<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">' + it.ico + '</svg>' +
       '<span>' + it.ar + '</span></button>';
   }).join('');
+  localize($('#nav'));
 }
 
 function openDrawer() {
@@ -1573,6 +1546,7 @@ function openDrawer() {
   html += '<div class="divider"></div><div class="tiny center">THE SYSTEM v1.0 · بياناتك على جهازك</div></div>';
   const d = $('#drawer');
   d.innerHTML = html;
+  localize(d);
   d.classList.add('open');
 }
 function closeDrawer() { const d = $('#drawer'); d.classList.remove('open'); d.innerHTML = ''; }
@@ -1626,8 +1600,9 @@ function questCard(q, compact) {
     '<div class="card-meta">' +
       '<span class="tag type">' + (TYPES[q.type] ? TYPES[q.type].ar : '') + '</span>' +
       '<span class="tag ' + q.diff + '">' + (DIFFS[q.diff] ? DIFFS[q.diff].ar : '') + '</span>' +
-      '<span class="tag xp">+' + r.xp + ' XP</span>' +
-      '<span class="tag gold">+' + r.gold + ' \u25C8</span>' +
+      (q.track ? '<span class="tag">متابعة · من غير نقاط</span>' :
+        '<span class="tag xp">+' + r.xp + ' XP</span>' +
+        '<span class="tag gold">+' + r.gold + ' \u25C8</span>') +
       (q.cat && CATS[q.cat] ? '<span class="tag">' + ic(CATS[q.cat].ico) + ' ' + CATS[q.cat].ar + '</span>' : '') +
       (tl && q.status === 'active' ? '<span class="tag ' + (tl.over ? 'over' : (tl.ms < 3600000 ? 'due' : '')) + '">⏱ ' + tl.txt + '</span>' : '') +
     '</div>' + acts + '</div>';
@@ -1807,7 +1782,7 @@ function scrQuests() {
   const p = S.player;
   const chips = [
     ['active', 'الشغالة'], ['daily', 'اليومية'], ['weekly', 'الأسبوعية'],
-    ['main', 'الرئيسية'], ['custom', 'المخصصة'], ['done', 'خلصت'], ['failed', 'فشلت']
+    ['main', 'رئيسية'], ['custom', 'المخصصة'], ['done', 'خلصت'], ['failed', 'فشلت']
   ];
   let list = S.quests.slice();
   if (QFILTER === 'active') list = list.filter(q => q.status === 'active');
@@ -1878,7 +1853,7 @@ ACTIONS['exempt-do'] = ds => {
 ACTIONS['new-quest'] = () => {
   const opts = Object.keys(TYPES).map(k => '<option value="' + k + '"' + (k === 'custom' ? ' selected' : '') + '>' + TYPES[k].ar + '</option>').join('');
   const dopts = Object.keys(DIFFS).map(k => '<option value="' + k + '"' + (k === 'normal' ? ' selected' : '') + '>' + DIFFS[k].ar + '</option>').join('');
-  const copts = Object.keys(CATS).map(k => '<option value="' + k + '">' + CATS[k].ico + ' ' + CATS[k].ar + '</option>').join('');
+  const copts = Object.keys(CATS).map(k => '<option value="' + k + '">' + CATS[k].ar + '</option>').join('');
   openModal('NEW QUEST', '<div class="setup">' +
     '<label>اسم المهمة</label><input id="f-name" placeholder="مثال: تمرين ظهر وباي" maxlength="60">' +
     '<label>وصف (اختياري)</label><input id="f-desc" placeholder="تفاصيل سريعة" maxlength="120">' +
@@ -1939,9 +1914,9 @@ function scrPenalty() {
   let html = '<div class="panel" style="border-color:rgba(255,77,109,.5);box-shadow:0 0 24px rgba(255,77,109,.14)">' +
     '<div class="p-head"><div class="p-title" style="color:var(--red)"><span class="dot" style="background:var(--red);box-shadow:0 0 8px var(--red)"></span>PENALTY ZONE</div>' +
     '<div class="p-sub">' + pend.length + ' نشط</div></div>' +
-    '<div class="tiny" style="line-height:1.9">العقوبة هنا <b>افتراضية بس</b>: خسارة XP وذهب + مهمة تصحيحية صغيرة. ' +
-    'مفيش تجويع، ولا حرمان من الماء أو النوم، ولا تمرين خطر، ولا فلوس حقيقية، ولا إهانة. ' +
-    'ولو تعبان أو مصاب أو عندك طارئ، الإعفاء موجود.</div></div>';
+    '<div class="tiny" style="line-height:1.9">العقوبة هنا افتراضية بس: خسارة XP وذهب + مهمة تصحيحية صغيرة.</div>' +
+    '<div class="tiny" style="line-height:1.9">مفيش تجويع، ولا حرمان من الماء أو النوم، ولا تمرين خطر، ولا فلوس حقيقية، ولا إهانة.</div>' +
+    '<div class="tiny" style="line-height:1.9">ولو تعبان أو مصاب أو عندك طارئ، الإعفاء موجود.</div></div>';
 
   if (S.settings.recovery) {
     html += '<div class="alert green">وضع الاستشفاء مفعّل — مفيش مهام جديدة ولا عقوبات لحد ما تقفله من الإعدادات.</div>';
@@ -2507,7 +2482,13 @@ ACTIONS['hfilter'] = ds => { HFILTER = ds.f; render(); };
 function scrSettings() {
   const st = S.settings;
   const sw = (on, act, data) => '<div class="sw ' + (on ? 'on' : '') + '" data-act="' + act + '"' + (data || '') + ' role="switch" aria-checked="' + (!!on) + '"></div>';
-  let html = '<div class="panel"><div class="p-head"><div class="p-title"><span class="dot"></span>SETTINGS</div></div>' +
+  let html = '<div class="panel"><div class="p-head"><div class="p-title"><span class="dot"></span>LANGUAGE</div>' +
+    '<div class="p-sub">' + (lang() === 'en' ? 'English' : 'العربية') + '</div></div>' +
+    '<div class="btn-row">' +
+      '<button class="chip ' + (lang() === 'en' ? 'on' : '') + '" data-act="lang" data-v="en">' + (lang() === 'en' ? 'ENGLISH' : 'الإنجليزية') + '</button>' +
+      '<button class="chip ' + (lang() === 'ar' ? 'on' : '') + '" data-act="lang" data-v="ar">' + (lang() === 'en' ? 'ARABIC' : 'العربية') + '</button>' +
+    '</div></div>';
+  html += '<div class="panel"><div class="p-head"><div class="p-title"><span class="dot"></span>SETTINGS</div></div>' +
     '<div class="setup"><label>اسم اللاعب</label><input id="s-name" value="' + esc(S.player.name) + '" maxlength="24"></div>' +
     '<div class="btn-row" style="margin-top:9px"><button class="btn sm primary" data-act="save-name">حفظ الاسم</button></div></div>';
 
@@ -2526,14 +2507,12 @@ function scrSettings() {
     '<button class="btn xs" data-act="test-voice">جرّب الصوت</button></div></div>';
 
   html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>NOTIFICATIONS</div></div>' +
-    '<div class="switch"><div class="lab">' + (androidShell() ? 'إشعارات THE SYSTEM' : 'إشعارات المتصفح') + '<small>' +
-      (androidShell() ? (canNotify() ? 'مسموح من أندرويد' : 'أندرويد لسه مش سامح بظهور الإشعارات') : (canNotify() ? 'مسموح من المتصفح' : 'لسه مطلوب إذن من المتصفح')) +
+    '<div class="switch"><div class="lab">إشعارات المتصفح<small>' +
+      (canNotify() ? 'مسموح — بتظهر وأنت بره التطبيق لو المتصفح شغال في الخلفية' : 'لسه مطلوب إذن من المتصفح') +
     '</small></div>' + sw(st.notify, 'ask-notify') + '</div>' +
     '<div class="btn-row" style="margin-top:10px"><button class="btn xs primary" data-act="test-notify">جرّب إشعار</button>' +
     '<button class="btn xs" data-act="go" data-scr="history">السجل</button></div>' +
-    '<div class="tiny" style="margin-top:9px;line-height:1.8">' + (androidShell()
-      ? 'النظام بيحاول يبعت تذكير عند بداية يوم المهام وتذكير واحد لو فيه مهام قرب وقتها يخلص. أندرويد ممكن يأخّر الإشعارات بسبب توفير البطارية.'
-      : 'إشعارات المتصفح محتاجة الصفحة تفضل مفتوحة.') + '</div></div>';
+    '<div class="tiny" style="margin-top:9px;line-height:1.8">الإشعارات بتشتغل والتطبيق مفتوح أو في الخلفية والمتصفح شغال. لو قفلت التطبيق خالص من قائمة التطبيقات، المتصفح مش بيبعت إشعارات — النظام بيعوّضك بإشعارات جوّه التطبيق لما تفتحه.</div></div>';
 
   html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>SYSTEM</div></div>' +
     '<div class="switch"><div class="lab">وضع الاستشفاء<small>يوقف المهام الجديدة والعقوبات — للمرض أو الإصابة أو الطوارئ</small></div>' + sw(st.recovery, 'toggle', ' data-k="recovery"') + '</div>' +
@@ -2581,12 +2560,6 @@ ACTIONS['test-voice'] = () => { voice('النظام شغال. ابدأ مهمت�
 ACTIONS['ask-notify'] = async () => { const ok = await askNotify(); render(); };
 ACTIONS['test-notify'] = () => {
   if (!S.settings.notify) { toast('فعّل الإشعارات الأول', 'warn'); return; }
-  if (androidShell()) {
-    if (!nativeNotifications()) { toast('حدّث Android System WebView لتفعيل الإشعارات', 'warn'); return; }
-    if (!canNotify()) { sendNative({type: 'permission'}); return; }
-    sendNative({type: 'test'});
-    return;
-  }
   notify('THE SYSTEM', 'ده إشعار تجريبي — النظام شغال', { kind: 'ok', sfx: false });
 };
 ACTIONS['reset-hour'] = () => {
@@ -2653,7 +2626,25 @@ function download(name, text, mime) {
 }
 
 /* after render: charts + inputs */
+function markScrollRows() {
+  const ltr = document.documentElement.getAttribute('dir') === 'ltr';
+  $$('.scroll-x').forEach(row => {
+    const over = row.scrollWidth - row.clientWidth > 4;
+    const scrolled = Math.abs(row.scrollLeft) > 8;
+    row.classList.toggle('fade-r', over && ltr && !scrolled);
+    row.classList.toggle('fade-l', over && !ltr && !scrolled);
+    if (!row.__wired) {
+      row.__wired = true;
+      row.addEventListener('scroll', () => {
+        const far = Math.abs(row.scrollLeft) > 8;
+        if (far) { row.classList.remove('fade-r'); row.classList.remove('fade-l'); }
+      }, { passive: true });
+    }
+  });
+}
+
 function afterRender() {
+  markScrollRows();
   if (CUR === 'evolution') {
     const keys = evoDays(14);
     const labels = keys.map(k => k.slice(5));
@@ -2698,6 +2689,657 @@ function afterRender() {
   if (rs) rs.addEventListener('change', e => { S.settings.resetHour = parseInt(e.target.value, 10) || 0; save(); render(); });
 }
 
+/* ============================== i18n ==============================
+   One dictionary, both directions. Arabic strings are the keys the app
+   already stores and builds; English is what a new install shows.
+   Anything visible passes through here: text nodes, attributes, toasts,
+   notifications and the System voice.
+   ================================================================= */
+const EN = {
+  /* ---- shell / nav ---- */
+  'THE SYSTEM': 'THE SYSTEM',
+  'الرئيسية': 'HOME', 'المهام': 'QUESTS', 'الدنجن': 'DUNGEONS', 'التطور': 'EVOLUTION', 'المزيد': 'MORE',
+  'حالة اللاعب': 'PLAYER STATUS', 'جيش الظلال': 'SHADOW ARMY', 'الحقيبة': 'INVENTORY', 'المتجر': 'SYSTEM SHOP',
+  'شجرة المهارات': 'SKILL TREE', 'الإنجازات': 'ACHIEVEMENTS', 'السجل': 'HISTORY', 'الإعدادات': 'SETTINGS',
+  'منطقة العقاب': 'PENALTY ZONE', 'القائمة': 'Menu',
+  'CORE': 'CORE', 'POWER': 'POWER', 'PROGRESS': 'PROGRESS', 'SYSTEM': 'SYSTEM',
+  'THE SYSTEM v1.0 · بياناتك على جهازك': 'THE SYSTEM v1.0 · data stays on your device',
+
+  /* ---- types / difficulty / categories ---- */
+  'يومية': 'DAILY', 'أسبوعية': 'WEEKLY', 'شهرية': 'MONTHLY', 'رئيسية': 'MAIN', 'جانبية': 'SIDE',
+  'طارئة': 'EMERGENCY', 'خاصة': 'SPECIAL', 'عشوائية': 'RANDOM', 'مخصصة': 'CUSTOM',
+  'سهل': 'EASY', 'عادي': 'NORMAL', 'صعب': 'HARD', 'خطر': 'EXTREME', 'أسطوري': 'LEGENDARY',
+  'تدريب': 'TRAINING', 'صحة': 'HEALTH', 'دراسة': 'STUDY', 'إنجليزي': 'ENGLISH', 'قراءة': 'READING',
+  'شغل': 'WORK', 'انضباط': 'DISCIPLINE', 'إيمان': 'FAITH', 'مخصص': 'CUSTOM',
+  'القوة': 'STRENGTH', 'الرشاقة': 'AGILITY', 'الحيوية': 'VITALITY', 'الذكاء': 'INTELLIGENCE',
+  'الإدراك': 'PERCEPTION', 'الانضباط': 'DISCIPLINE', 'الإرادة': 'WILLPOWER',
+
+  /* ---- home ---- */
+  'PLAYER': 'PLAYER', 'LEVEL': 'LEVEL', 'الرتبة': 'RANK', 'سلسلة أيام': 'STREAK', 'ذهب': 'GOLD',
+  'مهام اليوم': 'TODAY', 'وزّعها': 'ALLOCATE', 'مهام': 'QUESTS', 'XP كلي': 'TOTAL XP',
+  'شغالة': 'active', 'مهمة': 'quest', 'مهمة جديدة': 'NEW QUEST',
+  'مؤقت تركيز حقيقي': 'real focus timer', 'اقفل الجلسة': 'END SESSION',
+  '٢٥ دقيقة': '25 MIN', '٤٥ دقيقة': '45 MIN', '٦٠ دقيقة': '60 MIN',
+  'ادخل الدنجن': 'ENTER DUNGEON', 'واجهه': 'FACE IT',
+  'QUEST LOG': 'QUEST LOG', 'SYSTEM LOG': 'SYSTEM LOG', 'FOCUS MODE': 'FOCUS MODE',
+  'النظام لسه بيسجل. ابدأ مهمة.': 'No entries yet. Start a quest.',
+  'مفيش مهام شغالة دلوقتي.': 'No active quests.',
+  'اضغط + تحت عشان تضيف مهمة.': 'Add one to begin.',
+  'شوف كل المهام (': 'SHOW ALL (',
+  'منطقة العقاب:': 'PENALTY ZONE:',
+  'مهمة محتاجة تصحيح.': 'quest(s) need correction.',
+  'مهمة في منطقة العقاب.': 'quest(s) in the penalty zone.',
+  'افتح': 'OPEN', 'افتح منطقة العقاب': 'OPEN PENALTY ZONE',
+  'نقطة إحصاء مش موزّعة.': 'stat points unassigned.',
+  'عندك': 'You have',
+
+  /* ---- status ---- */
+  'PLAYER STATUS': 'PLAYER STATUS', 'RANK': 'RANK',
+  'المستوى': 'LEVEL', 'إجمالي XP': 'TOTAL XP', 'الذهب': 'GOLD', 'نقاط الإحصاء': 'STAT POINTS',
+  'نقاط المهارات': 'SKILL POINTS', 'مهام مكتملة': 'QUESTS COMPLETE', 'مهام فاشلة': 'QUESTS FAILED',
+  'السلسلة الحالية / الأفضل': 'STREAK / BEST', 'دنجن مكتمل': 'DUNGEONS CLEARED', 'زعماء مهزومين': 'BOSSES DEFEATED',
+  'ATTRIBUTES': 'ATTRIBUTES', 'نقاط متاحة:': 'available:',
+  'النقاط دي بتمثل التزامك في النظام، مش قياس طبي لقدراتك الحقيقية. الانضباط بيزود الـXP بنسبة بسيطة.':
+    'These points track your consistency inside the System, not a medical measure of your ability. Discipline adds a small XP bonus.',
+  'NEXT RANK': 'NEXT RANK', 'دنجن': 'dungeons', 'زعماء': 'bosses',
+  'وصلت لأعلى رتبة: NATIONAL LEVEL. مفيش أعلى من كده.': 'You have reached the top rank: NATIONAL LEVEL.',
+  'TITLES': 'TITLES',
+  'الألقاب بتفتح مع التقدم. اضغط على اللقب لتفعيله.': 'Titles unlock with progress. Tap one to wear it.',
+  'مبتدئ': 'NOVICE', 'اللاعب': 'THE PLAYER', 'صائد الظلال': 'SHADOW HUNTER', 'سيد الانضباط': 'MASTER OF DISCIPLINE',
+  'كاسر الحدود': 'BOUNDARY BREAKER', 'الوحش': 'THE MONSTER', 'الملك': 'THE MONARCH',
+  'البداية': 'the beginning', 'مستوى ٥+': 'level 5+', 'ظل واحد على الأقل': 'at least one shadow',
+  'سلسلة ٧ أيام': '7-day streak', 'رتبة B+': 'rank B+', '١٠٠ مهمة مكتملة': '100 quests complete', 'رتبة S': 'rank S',
+
+  /* ---- quests ---- */
+  'QUESTS': 'QUESTS', 'ACTIVE': 'ACTIVE', 'LOG': 'LOG',
+  'الشغالة': 'ACTIVE', 'اليومية': 'DAILY', 'الأسبوعية': 'WEEKLY',
+  'المخصصة': 'CUSTOM', 'خلصت': 'DONE', 'فشلت': 'FAILED',
+  '+ مهمة جديدة': '+ NEW QUEST', 'مهمة عشوائية': 'RANDOM QUEST', 'مهمة طارئة': 'EMERGENCY QUEST',
+  '+ مهمة': '+ QUEST',
+  'مفيش مهام هنا.': 'No quests here.', 'اعمل مهمة جديدة وابدأ.': 'Create one and start.',
+  'تم': 'DONE', 'فشلت': 'FAILED', 'إعفاء': 'EXEMPT',
+  'متابعة · من غير نقاط': 'TRACKED · NO POINTS',
+  'فشلت — منطقة العقاب': 'failed — penalty zone',
+  'إعفاء:': 'exempt:',
+  'مهمة تصحيحية': 'CORRECTIVE MISSION', 'المهمة التصحيحية': 'CORRECTIVE MISSION',
+  'لسه فاضل': 'still', 'خطوة': 'to go',
+  'فات الوقت': 'overdue', 'دقيقة': 'min', 'د': 'm', 'س': 'h', 'يوم': 'd',
+  'NEW QUEST': 'NEW QUEST',
+  'اسم المهمة': 'Quest name', 'وصف (اختياري)': 'Description (optional)', 'النوع': 'Type',
+  'الصعوبة': 'Difficulty', 'الفئة': 'Category', 'عدد الخطوات (لو المهمة فيها تكرار)': 'Steps (if it repeats)',
+  'الموعد النهائي': 'Deadline', 'بدون موعد': 'No deadline', 'نهاية اليوم': 'End of day',
+  'بكرة نفس الوقت': 'Tomorrow, same time', 'بعد ٣ أيام': 'In 3 days', 'بعد أسبوع': 'In a week',
+  'أضف المهمة': 'ADD QUEST', 'إلغاء': 'CANCEL',
+  'مثال: تمرين ظهر وباي': 'e.g. Back and biceps', 'تفاصيل سريعة': 'Short detail',
+  'اكتب اسم المهمة': 'Name the quest',
+
+  /* ---- quests: generic pool ---- */
+  'تمرين الحديد': 'WEIGHT TRAINING', 'حصة تمرين كاملة في الجيم. سجّل التمرين اللي عملته.': 'A full gym session. Log what you did.',
+  'كارديو ٢٠ دقيقة': '20 MIN CARDIO', 'مشي أو جري أو أي كارديو متواصل ٢٠ دقيقة.': 'Walk, run or any 20 continuous minutes of cardio.',
+  'تمدد ١٠ دقايق': '10 MIN STRETCH', 'تمدد وإطالة بعد التمرين أو قبل النوم.': 'Stretch after training or before bed.',
+  '٧ أكواب ماء': '7 GLASSES OF WATER', 'اشرب ٣.٥ لتر على مدار اليوم. اضغط + مع كل كوب.': '3.5 litres across the day. Tap + for each glass.',
+  'نوم قبل ١٢': 'SLEEP BEFORE MIDNIGHT', 'اقفل الموبايل وانام قبل منتصف الليل.': 'Phone down, in bed before 00:00.',
+  'ستومك فاكيوم': 'STOMACH VACUUM', 'تمرين التنفس البطني. ٣ جلسات.': 'Belly-breathing drill. 3 sets.',
+  'مذاكرة ٤٥ دقيقة': '45 MIN STUDY', 'بلوك مذاكرة مركز بدون موبايل.': 'One focused study block, no phone.',
+  'إنجليزي ٢٠ دقيقة': '20 MIN ENGLISH', 'كلمات جديدة أو استماع أو محادثة.': 'New words, listening or speaking.',
+  'اقرأ ٥ صفحات': 'READ 5 PAGES', 'كتاب حقيقي، ورق أو PDF.': 'A real book, paper or PDF.',
+  'جلسة كليبنج ٦٠ دقيقة': '60 MIN CLIPPING', 'مونتاج أو بحث عن كامبينات. شغل فعلي مش تفكير.': 'Editing or hunting campaigns. Actual work, not thinking.',
+  'بلوك ٣٠ دقيقة بدون سوشيال': '30 MIN NO SOCIAL', 'نص ساعة كاملة من غير فيدز ولا ريلز.': 'Half an hour with no feeds, no reels.',
+  'رتب مكانك': 'TIDY YOUR SPACE', '٥ دقايق ترتيب للمكتب أو الأوضة.': 'Five minutes on the desk or the room.',
+  'سلّم كليب واحد': 'SHIP ONE CLIP', 'كليب كامل جاهز للنشر على قناتك.': 'One finished clip, ready to publish.',
+  'أنجز أسبوع مذاكرة': 'FINISH A STUDY WEEK', '٥ أيام مذاكرة على الأقل هذا الأسبوع.': 'At least five study days this week.',
+  '٤ تمارين في الأسبوع': 'FOUR SESSIONS A WEEK', 'التزم بأربع حصص تمرين.': 'Four training sessions, done.',
+  'اقفل الموبايل ١٠ دقايق': 'PHONE DOWN 10 MIN', 'دلوقتي، فوراً، من غير تفكير.': 'Now. No deliberation.',
+  'اشرب كوب ماء': 'DRINK WATER', 'قم دلوقتي واشرب ماء.': 'Get up and drink.',
+  '٢٠ عدة ضغط': '20 PUSHUPS', 'على الأرض حالاً.': 'Floor. Now.',
+  'اقرأ صفحة واحدة': 'READ ONE PAGE', 'صفحة واحدة بس. ابدأ.': 'One page. Start.',
+  'رتّب ٥ حاجات': 'PUT 5 THINGS AWAY', '٥ حاجات مبعثرة ترجع مكانها.': 'Five scattered things back where they live.',
+  '٥ كلمات إنجليزي': '5 ENGLISH WORDS', 'اكتب ٥ كلمات جديدة ومعناها.': 'Write five new words and their meaning.',
+  'مهمة طارئة: اكسر التسويف': 'EMERGENCY: BREAK THE STALL', 'أول خطوة صغيرة في المهمة اللي بتهرب منها. ١٥ دقيقة بس.': 'The first small step on the thing you keep dodging. Fifteen minutes.',
+  'مهمة طارئة: حرّك الشغل': 'EMERGENCY: MOVE THE WORK', 'ابعت رسالة واحدة أو قدّم حاجة واحدة للعميل.': 'Send one message or deliver one thing.',
+
+  /* ---- penalty ---- */
+  'PENALTY ZONE': 'PENALTY ZONE', 'نشط': 'active',
+  'العقوبة هنا افتراضية بس: خسارة XP وذهب + مهمة تصحيحية صغيرة.': 'The penalty is virtual only: some XP and gold, plus one small corrective mission.',
+  'مفيش تجويع، ولا حرمان من الماء أو النوم، ولا تمرين خطر، ولا فلوس حقيقية، ولا إهانة.': 'No starvation, no withholding food, water or sleep, no dangerous exercise, no real money, no humiliation.',
+  'ولو تعبان أو مصاب أو عندك طارئ، الإعفاء موجود.': 'If you are ill, injured or dealing with an emergency, the exemption is there.',
+  'وضع الاستشفاء مفعّل — مفيش مهام جديدة ولا عقوبات لحد ما تقفله من الإعدادات.':
+    'Recovery mode is on. No new quests, no penalties, until you switch it off in settings.',
+  'CORRECTIVE MISSIONS': 'CORRECTIVE MISSIONS',
+  'منطقة العقاب فاضية. كمّل كده.': 'Penalty zone is empty. Keep it that way.',
+  'خلصتها': 'DONE IT', 'توكين راحة (': 'REST TOKEN (',
+  'INTENSITY': 'INTENSITY', 'خفيف': 'LIGHT', 'عادي': 'NORMAL', 'صارم': 'STRICT',
+  'شدة العقوبة بتتحكم في كمية XP والذهب اللي بتتخصم. السلسلة بتتأثر في الوضع الصارم بس.':
+    'Intensity sets how much XP and gold a failure costs. Only STRICT touches the streak.',
+  'HISTORY': 'HISTORY', 'اتصلحت': 'corrected', 'إعفاء —': 'exempt —',
+  'مرض': 'Illness', 'إصابة': 'Injury', 'طارئ': 'Emergency', 'فترة استشفاء': 'Recovery period',
+  'ظرف خارق': 'Exceptional circumstance', 'سفر / ظرف خارق': 'Travel / exceptional circumstance',
+  'EXEMPTION': 'EXEMPTION', 'EXEMPTION — إعفاء': 'EXEMPTION',
+  'اختار السبب. هيترجع لك XP والذهب اللي اتخصموا.': 'Pick the reason. The XP and gold come back.',
+  'الإعفاء بيلغي العقوبة ويرجّع أي XP/ذهب اتخصم. مسموح لأسباب حقيقية.':
+    'An exemption voids the penalty and returns anything deducted. Use it for real reasons.',
+
+  /* ---- dungeons / bosses ---- */
+  'DUNGEONS': 'DUNGEONS', 'تحديات مركزة': 'focused challenges',
+  'الدنجن': 'DUNGEONS', 'الزعماء': 'BOSSES',
+  'ACTIVE DUNGEON': 'ACTIVE DUNGEON', 'BOSS': 'BOSS',
+  'ENTER DUNGEON': 'ENTER DUNGEON',
+  'اختار نوع الدنجن والرتبة. الرتبة الأعلى محتاجة مستوى أعلى ومكافأتها أكبر.':
+    'Pick a type and a rank. Higher ranks need a higher level and pay more.',
+  'مكافأة: +': 'REWARD: +',
+  'ادخل': 'ENTER',
+  'دنجن جسدي': 'PHYSICAL DUNGEON', 'دنجن معرفة': 'KNOWLEDGE DUNGEON', 'دنجن انضباط': 'DISCIPLINE DUNGEON',
+  'دنجن شغل': 'BUSINESS DUNGEON', 'دنجن تحمل': 'ENDURANCE DUNGEON', 'دنجن خاص': 'SPECIAL DUNGEON',
+  'BOSS LIST': 'BOSS LIST',
+  'كل هدف حقيقي بتخلصه بينزّل من صحة الزعيم. أول ما توصل صفر، تكسب.':
+    'Every real objective you finish takes boss health. Reach zero and you win.',
+  'أهداف': 'objectives', 'شغال دلوقتي': 'in progress', 'لسه مبدأتش': 'not started',
+  'فات الميعاد': 'expired', 'اتغلب': 'defeated', 'ضربة': 'STRIKE', 'ابدأ': 'START',
+  'ميعاد المواجهة:': 'Deadline:',
+  'شيطان التسويف': 'PROCRASTINATION DEMON', 'ملك التشتت': 'DISTRACTION KING', 'الامتحان النهائي': 'THE FINAL EXAMINATION',
+  'باني المشروع': 'THE BUSINESS BUILDER', 'كاسر الضعف': 'THE WEAKNESS BREAKER',
+  'حارس': 'WARDEN OF THE', 'زعيم': 'BOSS OF THE', 'ملك': 'KING OF THE',
+  'افتح المهمة اللي بتهرب منها واشتغل ١٠ دقايق': 'Open the thing you are dodging and work 10 minutes',
+  'اكتب خطوتك الجاية على ورقة': 'Write the next step on paper',
+  'اقفل السوشيال ساعتين متواصلين': 'Two straight hours off social',
+  'خلّص أصغر جزء من المهمة': 'Finish the smallest piece of it',
+  'ابدأ المهمة الكبيرة قبل الساعة ٦ مساءً': 'Start the big task before 6 PM',
+  'يوم كامل من غير ريلز قبل الضهر': 'A full morning with no reels',
+  'موبايل في أوضة تانية ٣ ساعات': 'Phone in another room for 3 hours',
+  'بلوكين تركيز ٢٥ دقيقة': 'Two 25-minute focus blocks',
+  'اقفل كل الإشعارات ماعدا المكالمات': 'All notifications off except calls',
+  'اقرأ ٢٠ صفحة متواصلة': 'Read 20 pages straight',
+  'اكتب يومك قبل النوم': 'Write your day before bed',
+  'غطّي أول فصل كامل': 'Cover the first full chapter',
+  'حل ٢٠ سؤال': 'Solve 20 questions',
+  'مراجعة سريعة قبل النوم': 'Quick review before bed',
+  'جلسة ٩٠ دقيقة مركزة': 'One focused 90-minute session',
+  'امتحن نفسك من غير كتاب': 'Test yourself, book closed',
+  'راجع الأخطاء': 'Review the mistakes',
+  'حدد عرضك في جملة واحدة': 'Define your offer in one sentence',
+  'جهّز بورتفوليو ٣ أعمال': 'Build a portfolio of three pieces',
+  'كلم ٥ عملاء محتملين': 'Talk to five prospects',
+  'ابعت أول عرض سعر': 'Send the first quote',
+  'سلّم أول شغل': 'Deliver the first job',
+  'اطلب شهادة/تقييم': 'Ask for a testimonial',
+  '٣٠ يوم انضباط متواصل': '30 days of unbroken discipline',
+  'صفر تسويف لمدة أسبوع': 'Zero procrastination for a week',
+  'تمرين ٤ مرات في الأسبوع لشهر': 'Four sessions a week for a month',
+  '١٠ ساعات مذاكرة في الأسبوع': '10 study hours in a week',
+  'قفل العادة القديمة ٢١ يوم': '21 days off the old habit',
+  'سلسلة ١٤ يوم': 'A 14-day streak',
+  'راجع تقدمك واكتب اللي اتغير': 'Review your progress and write what changed',
+  'خطة الـ٣٠ يوم الجاية': 'Plan the next 30 days',
+  '٥٠ عدة ضغط': '50 pushups', '٤٠ عدة سكوات': '40 squats', '٢ كم جري': '2 km run',
+  'تمرين كامل في الجيم': 'A full gym session', '١٠ دقايق بلانك': '10 minutes of planks', '١٠٠ عدة حبل': '100 jump-rope reps',
+  'فصل كامل مذاكرة': 'One chapter studied', '٢٠ سؤال محلول': '20 questions solved',
+  'ملخص صفحة واحدة': 'One-page summary', 'شرح الدرس بصوت عالي': 'Explain the lesson out loud',
+  'مراجعة سريعة': 'Quick review', 'اختبار ذاتي': 'Self-test',
+  '٣ ساعات بدون موبايل': '3 hours without the phone', 'صحيان قبل ٧': 'Up before 7',
+  'يوم بدون سكر': 'A day without sugar', 'بلوكين تركيز': 'Two focus blocks',
+  'ترتيب كامل للمكتب': 'Full desk reset', 'ممنوع التسويف ٦ ساعات': 'Six hours, no stalling',
+  'كليب كامل جاهز': 'One finished clip', '٣ رسائل لعملاء': 'Three client messages',
+  'تجهيز بورتفوليو': 'Portfolio build', 'مراجعة أسعار': 'Pricing review', 'خطة أسبوع': 'Weekly plan', 'تحليل منافس': 'Competitor teardown',
+  '٤٥ دقيقة تمرين متواصل': '45 continuous minutes', '٥ كم مشي': '5 km walk',
+  'صيام عن السوشيال يوم': 'A day off social', 'جلسة ٩٠ دقيقة': 'A 90-minute session',
+  'تحدي ١٠٠ عدة': '100-rep challenge', 'يوم كامل بلا شكوى': 'A day without complaining',
+  'مهمة من اختيارك ١': 'Your own mission 1', 'مهمة من اختيارك ٢': 'Your own mission 2',
+  'مهمة من اختيارك ٣': 'Your own mission 3', 'تحدي شخصي': 'Personal challenge',
+  'مهمة صعبة مؤجلة': 'The hard thing you keep postponing',
+
+  /* ---- shop / inventory ---- */
+  'SYSTEM SHOP': 'SYSTEM SHOP',
+  'بتشتري بذهب النظام بس. مفيش فلوس حقيقية ولا قمار.': 'Bought with System gold only. No real money, no gambling.',
+  'اشتري': 'BUY', 'مش كفاية': 'NOT ENOUGH', 'اشتري بـ': 'BUY FOR ',
+  'INVENTORY': 'INVENTORY', 'الحقيبة فاضية.': 'Inventory is empty.',
+  'افتح المتجر': 'OPEN SHOP',
+  'كل حاجة اشتريتها من المتجر بتظهر هنا. المعدات بتتفعّل، والمكافآت بتتستخدم.':
+    'Everything you buy shows up here. Gear gets equipped, rewards get used.',
+  'مفعّل': 'EQUIPPED', 'فعّل': 'EQUIP', 'اقفل': 'UNEQUIP', 'استخدم': 'USE',
+  'يتستخدم من منطقة العقاب': 'used from the penalty zone',
+  'توكين راحة': 'REST TOKEN', 'يتحوّل لحماية من عقوبة واحدة. يُستخدم من منطقة العقاب.': 'Turns into one penalty shield. Used from the penalty zone.',
+  'ساعة جيمنج': 'ONE HOUR OF GAMING', 'مكافأة وقت لعب حقيقي.': 'Real play time, paid for.',
+  'ليلة فيلم': 'MOVIE NIGHT', 'فيلم كامل من غير ذنب.': 'A whole film, guilt-free.',
+  'كتاب جديد': 'A NEW BOOK', 'كتاب من قائمتك.': 'One from your list.',
+  'وجبة مفضلة': 'FAVOURITE MEAL', 'أكلة بتحبها، بحساب.': 'The one you love, on the books.',
+  'مكافأة مخصصة': 'CUSTOM REWARD', 'انت اللي تحددها وقت الشراء.': 'You name it at checkout.',
+  'خاتم التركيز': 'FOCUS RING', 'معدات: +٧٪ XP على كل المهام وهو متفعّل.': 'Gear: +7% XP on every quest while equipped.',
+  'درع الانضباط': 'DISCIPLINE PLATE', 'معدات: يقلل خسارة XP من العقوبة ٢٠٪.': 'Gear: cuts penalty XP loss by 20%.',
+  'بوصلة الوقت': 'TIME COMPASS', 'معدات: +١٠٪ ذهب من كل مهمة.': 'Gear: +10% gold from every quest.',
+  'اكتب المكافأة اللي هتاخدها': 'Name the reward you are buying',
+  'مثال: يوم كامل بلا مهام': 'e.g. a full day with no quests',
+  'اكتب المكافأة الأول': 'Name the reward first',
+  'ذهبك مش كافي': 'Not enough gold',
+
+  /* ---- skills ---- */
+  'SKILL TREE': 'SKILL TREE', 'نقاط:': 'points:',
+  'نقطة مهارة كل مستوى. المهارات دي بتغير أرقام حقيقية في النظام، ومش شكل بس.':
+    'One skill point per level. These change real numbers in the System, not just the look.',
+  'ترقية': 'UPGRADE', 'وصل للحد الأقصى': 'MAXED', 'محتاج': 'needs',
+  'الأول': 'first', 'المستوى': 'level',
+  'إتقان الانضباط': 'DISCIPLINE MASTERY', '+٤٪ XP على المهام اليومية لكل مستوى.': '+4% XP on daily quests per level.',
+  'وضع التركيز': 'FOCUS MODE', 'يفتح مؤقت التركيز الحقيقي في الرئيسية. كل مستوى يزود XP الجلسة.': 'Unlocks the real focus timer on Home. Each level adds session XP.',
+  'الثبات': 'CONSISTENCY', 'درع سلسلة: مستوى ١ = حماية واحدة في الأسبوع، ومستوى ٣ = اتنين.': 'Streak shield: level 1 protects one miss a week, level 3 protects two.',
+  'إتقان التعلم': 'LEARNING MASTERY', '+٦٪ XP على مهام الدراسة والإنجليزي لكل مستوى.': '+6% XP on study and English quests per level.',
+  'إتقان التدريب': 'TRAINING MASTERY', '+٦٪ XP على مهام التدريب لكل مستوى.': '+6% XP on training quests per level.',
+  'إدارة الوقت': 'TIME MANAGEMENT', 'يفتح تذكيرات المواعيد النهائية قبل ما تفوتك.': 'Unlocks deadline reminders before they pass.',
+  'الصلابة الذهنية': 'MENTAL RESILIENCE', 'يقلل خسارة XP من العقوبة ١٢٪ لكل مستوى.': 'Cuts penalty XP loss by 12% per level.',
+  'إتقان الإنتاجية': 'PRODUCTIVITY MASTERY', '+٥٪ ذهب على كل المهام لكل مستوى.': '+5% gold on every quest per level.',
+
+  /* ---- achievements ---- */
+  'ACHIEVEMENTS': 'ACHIEVEMENTS',
+  'أول خطوة': 'FIRST STEP', 'أكملت أول مهمة': 'First quest completed',
+  'مبتدئ حقيقي': 'REAL BEGINNER', '١٠ مهام مكتملة': '10 quests completed',
+  'مشروع جد': 'SERIOUS BUSINESS', '٥٠ مهمة مكتملة': '50 quests completed',
+  'آلة إنجاز': 'OUTPUT MACHINE', '٢٠٠ مهمة مكتملة': '200 quests completed',
+  '٣ أيام متواصلة': 'THREE IN A ROW', 'سلسلة ٣ أيام': '3-day streak',
+  'أسبوع كامل': 'FULL WEEK', 'سلسلة ٧ أيام': '7-day streak',
+  'شهر بلا انقطاع': 'A MONTH UNBROKEN', 'سلسلة ٣٠ يوم': '30-day streak',
+  'المستوى ٥': 'LEVEL 5', 'وصلت للمستوى ٥': 'Reached level 5',
+  'المستوى ١٠': 'LEVEL 10', 'وصلت للمستوى ١٠': 'Reached level 10',
+  'المستوى ٢٥': 'LEVEL 25', 'وصلت للمستوى ٢٥': 'Reached level 25',
+  'أول ٥٠٠ ذهب': 'FIRST 500 GOLD', 'جمعت ٥٠٠ ذهب': 'Earned 500 gold',
+  'أول دنجن': 'FIRST DUNGEON', 'خلصت دنجن كامل': 'Cleared a full dungeon',
+  'أول زعيم': 'FIRST BOSS', 'هزمت زعيم': 'Defeated a boss',
+  'أول ظل': 'FIRST SHADOW', 'ضميت أول ظل للجيش': 'First shadow joined the army',
+  'عقل مشتعل': 'BURNING MIND', '١٠ مهام دراسة': '10 study quests',
+  'جسم حديدي': 'IRON BODY', '١٠ مهام تدريب': '10 training quests',
+  'يوم كامل': 'PERFECT DAY', 'أكملت كل مهام اليوم اليومية': 'Cleared every daily quest',
+  '٥ جلسات تركيز': 'FIVE FOCUS SESSIONS', '٥ جلسات مؤقت تركيز': '5 focus timer sessions',
+
+  /* ---- shadows ---- */
+  'SHADOW ARMY': 'SHADOW ARMY',
+  'الظلال بتتولد من إنجازاتك الحقيقية. كل ظل بيكبر معاك كل ما تقدمك يزيد.': 'Shadows are born from your real achievements. Each one grows as you do.',
+  'دي مجموعة تحفيز، مش قتال ولا حظ.': 'A collection, not combat, not luck.',
+  'مقفول': 'LOCKED', 'انضم': 'joined', 'HOW TO UNLOCK': 'HOW TO UNLOCK',
+  'فيسبر': 'VESPER', 'كورفوس': 'KORVUS', 'سيبل': 'SABLE', 'أوريون': 'ORION', 'نيكس': 'NYX', 'تايتن': 'TITAN', 'أوروم': 'AURUM',
+  'وُلد من أول سلسلة أيام متواصلة.': 'Born from the first unbroken streak.',
+  'بيطلع لما جسمك يبقى حديد.': 'Rises when the body turns iron.',
+  'بيثبت مع كل مهمة تخلصها.': 'Holds firmer with every quest closed.',
+  'بيصحى مع كل ساعة مذاكرة.': 'Wakes with every hour studied.',
+  'بيرافقك لما تعبر المستوى ١٠.': 'Walks with you past level 10.',
+  'بيظهر لما تخلص أول دنجن كامل.': 'Appears when the first dungeon is cleared.',
+  'بيلمع لما تجمع ٥٠٠ ذهب.': 'Gleams once 500 gold is earned.',
+  '١٠ مهام تدريب': '10 training quests', '٢٠ مهمة مكتملة': '20 quests completed',
+  '١٠ مهام دراسة': '10 study quests', 'المستوى ١٠': 'level 10', 'دنجن مكتمل': 'dungeon cleared',
+  '٥٠٠ ذهب مجموع': '500 gold earned',
+
+  /* ---- evolution / history ---- */
+  'PLAYER EVOLUTION': 'PLAYER EVOLUTION', 'يوم مسجل': 'days logged',
+  'XP / DAY': 'XP / DAY', 'آخر': 'last', 'يوم': 'days',
+  'الرسم بيبدأ يبان من تاني يوم استخدام. الأرقام دي من سجلك الفعلي مش تقديرات.':
+    'The chart fills in from the second day. These numbers come from your own record, not estimates.',
+  'مكتمل / فاشل': 'COMPLETE / FAILED', 'مكتمل': 'complete', 'فاشل': 'failed',
+  'ATTRIBUTES': 'ATTRIBUTES',
+  'DAY 1 → DAY 365': 'DAY 1 → DAY 365',
+  'مقارنة ببيانات حقيقية. الأيام اللي لسه مجتش مكتوب عليها "لسه".': 'Compared against real data. Days not reached yet are marked.',
+  'لسه': 'not yet', 'مفيش نشاط': 'no activity',
+  'MILESTONES': 'MILESTONES', 'أول إنجاز هيتسجل هنا.': 'Your first milestone lands here.',
+  'EXPORT': 'EXPORT', 'حمّل تقرير CSV': 'DOWNLOAD CSV REPORT', 'نسخة احتياطية JSON': 'JSON BACKUP',
+  'SYSTEM HISTORY': 'SYSTEM HISTORY',
+  'XP مكتسب': 'XP earned', 'XP خسرته': 'XP lost', 'ذهب مكتسب': 'gold earned', 'ذهب مصروف': 'gold spent',
+  'BY CATEGORY': 'BY CATEGORY', 'TRANSACTIONS': 'TRANSACTIONS',
+  'الكل': 'ALL', 'مفيش حركات لسه.': 'No transactions yet.', 'ALL EVENTS': 'ALL EVENTS',
+  'لسه مفيش أحداث.': 'No events yet.',
+
+  /* ---- settings ---- */
+  'SETTINGS': 'SETTINGS', 'اسم اللاعب': 'Player name', 'حفظ الاسم': 'SAVE NAME',
+    'صوت النظام (كلام)': 'System voice', 'بيقرأ إشعارات النظام بصوت الموبايل': 'Reads System lines with the device voice',
+  'مؤثرات صوتية': 'Sound effects', 'أصوات النظام الأصلية من المتصفح': 'Original System sounds, synthesised in the browser',
+  'وضع صامت': 'Silent mode', 'يقفل كل الأصوات': 'Mutes everything',
+  'مستوى الصوت': 'Volume',
+  'تفعيل مهمة': 'Quest activated', 'إكمال مهمة': 'Quest complete', 'فشل مهمة': 'Quest failed',
+  'ارتفاع مستوى': 'Level up', 'ترقية رتبة': 'Rank up', 'إنجاز': 'Achievement',
+  'انتصار على زعيم': 'Boss victory', 'حصول على عنصر': 'Item acquired',
+  'جرّب المؤثرات': 'TEST EFFECTS', 'جرّب الصوت': 'TEST VOICE',
+   'إشعارات المتصفح': 'Browser notifications',
+  'مسموح — بتظهر وأنت بره التطبيق لو المتصفح شغال في الخلفية': 'Allowed. They appear outside the app while the browser is alive.',
+  'لسه مطلوب إذن من المتصفح': 'Permission not granted yet',
+  'جرّب إشعار': 'TEST NOTIFICATION',
+  'الإشعارات بتشتغل والتطبيق مفتوح أو في الخلفية والمتصفح شغال. لو قفلت التطبيق خالص من قائمة التطبيقات، المتصفح مش بيبعت إشعارات — النظام بيعوّضك بإشعارات جوّه التطبيق لما تفتحه.':
+    'Notifications fire while the app is open or backgrounded with the browser alive. If the app is fully closed, the browser cannot push anything; the System catches you up inside the app the moment you open it.',
+  'وضع الاستشفاء': 'Recovery mode',
+  'يوقف المهام الجديدة والعقوبات — للمرض أو الإصابة أو الطوارئ': 'Stops new quests and all penalties. For illness, injury or emergencies.',
+  'سينمائية الدخول': 'Login cinematic', 'عرض قصير كل مرة تفتح التطبيق': 'A short sequence each time you open the app',
+  'تقليل الحركة': 'Reduce motion', 'للموبايلات البطيئة أو لو الحركة بتتعبك': 'For slower phones, or if motion tires you',
+  'وقت تصفير اليوم': 'Day reset hour',
+  'اليوم بيتقفل الساعة': 'The day closes at',
+  '. المهام اللي لسه مفتوحة بتتحوّل لمنطقة العقاب.': '. Quests still open move to the penalty zone.',
+  'كل بياناتك متخزنة على جهازك بس. مفيش حساب ولا سيرفر ولا إنترنت.':
+    'Everything is stored on your device. No account, no server, no internet.',
+  'نسخة احتياطية': 'BACKUP', 'استرجاع نسخة': 'RESTORE',
+  'مسح كل البيانات': 'ERASE ALL DATA',
+   'الإصدار': 'Version', 'بداية الرحلة': 'Journey started', 'أيام الاستخدام': 'Days used',
+  'THE SYSTEM — نظام تطور حياتي. مبني على فكرة إن يومك لعبة، ومكاسبك فيها حقيقية.':
+    'THE SYSTEM. Built on the idea that your day is a game and the winnings are real.',
+  'الرسومات والأصوات كلها أصلية ومصنوعة هنا. مفيش أي محتوى محمي بحقوق.':
+    'All art and sound are original and made here. No copyrighted content.',
+  'RESET': 'RESET',
+  'هتمسح كل التقدم: المستوى، المهام، الذهب، الظلال، السجل. مفيش رجوع إلا لو عندك نسخة احتياطية.':
+    'This erases all progress: level, quests, gold, shadows, history. No undo unless you hold a backup.',
+  'امسح كل حاجة': 'ERASE EVERYTHING',
+  'الاسم اتحدّث': 'Name updated', 'النسخة الاحتياطية اتحملت': 'Backup downloaded',
+  'النسخة اتسترجعت': 'Backup restored', 'التقرير اتحمل': 'Report downloaded',
+  'الملف مش صالح': 'That file is not a valid backup', 'البيانات اتمسحت': 'All data erased',
+  'مهام النهاردة اتجددت على الباقة الجديدة': 'Today\'s quests regenerated on the new pack',
+
+  /* ---- awakening ---- */
+  'AWAKENING': 'AWAKENING', 'SYSTEM': 'SYSTEM',
+  'النظام محتاج بيانات بسيطة عشان يبدأ.': 'The System needs a few facts before it starts.',
+  'كل حاجة بتتخزن على جهازك بس.': 'Everything stays on your device.',
+  'أهدافك الحقيقية (سطر لكل هدف)': 'Your real goals (one per line)',
+  'يومك شكلها إيه؟': 'What does your day look like?',
+  'شدة المهام اليومية': 'Daily intensity',
+  'خفيف — ٣ مهام في اليوم': 'LIGHT — 3 quests a day',
+  'عادي — ٥ مهام في اليوم': 'NORMAL — 5 quests a day',
+  'مركز — ٧ مهام في اليوم': 'INTENSE — 7 quests a day',
+  'الإشعارات': 'Notifications', 'أفعّل إشعارات المتصفح': 'Turn on browser notifications',
+  'تذكيرات المهام والمواعيد': 'Quest and deadline reminders',
+  'ابدأ اللعبة': 'BEGIN', 'تخطي': 'SKIP', 'دخول': 'ENTER',
+  'مستوى ١ · رتبة E · صفر XP': 'LEVEL 1 · E-RANK · 0 XP',
+  'اكتب اسمك': 'Your name',
+  'مثال:&#10;أوصل لوزن معين&#10;أتعلم مهارة جديدة&#10;أقرأ ١٢ كتاب':
+    'e.g.&#10;Reach a target weight&#10;Learn a new skill&#10;Read 12 books',
+  'مثال: بصحى ٨، جيم ٦ المغرب، مذاكرة بالليل': 'e.g. up at 8, gym at 6, study at night',
+  'PLAYER DETECTED': 'PLAYER DETECTED',
+  'SYSTEM ONLINE': 'SYSTEM ONLINE', 'LEVEL': 'LEVEL', 'QUEST(S) ACTIVE': 'QUEST(S) ACTIVE',
+  'دخول': 'ENTER',
+
+
+  /* ---- additions ---- */
+  'العقل': 'MIND', 'التقدم': 'PROGRESS', 'الصمود': 'ENDURANCE', 'الثروة': 'WEALTH',
+  'الظلال بتتولد من إنجازاتك الحقيقية. كل ظل بيكبر معاك كل ما تقدمك يزيد. دي مجموعة تحفيز، مش قتال ولا حظ.':
+    'Shadows are born from your real achievements. Each one grows as you do. A collection, not combat, not luck.',
+  'مهام يومية بتتولّد حسب شدتك المختارة. التغيير بيطبّق من يوم جديد.': 'Dailies generated from your chosen intensity. Applies from the next day.',
+  'THE SYSTEM — نظام تطور حياتي. مبني على فكرة إن يومك لعبة، ومكاسبك فيها حقيقية. الرسومات والأصوات كلها أصلية ومصنوعة هنا. مفيش أي محتوى محمي بحقوق.':
+    'THE SYSTEM. Built on the idea that your day is a game and the winnings are real. All art and sound are original and made here. No copyrighted content.',
+  'العقوبة هنا': 'The penalty here is',
+  'افتراضية بس': 'virtual only',
+  ': خسارة XP وذهب + مهمة تصحيحية صغيرة. ': ': some XP and gold, plus one small corrective mission. ',
+  'مفيش تجويع، ولا حرمان من الماء أو النوم، ولا تمرين خطر، ولا فلوس حقيقية، ولا إهانة. ': 'No starvation, no withholding food, water or sleep, no dangerous exercise, no real money, no humiliation. ',
+  'ولو تعبان أو مصاب أو عندك طارئ، الإعفاء موجود.': 'If you are ill, injured or dealing with an emergency, the exemption is there.',
+  'هتتسجل المهمة كفاشلة وتدخل منطقة العقاب: خسارة XP وذهب بسيطة + مهمة تصحيحية.': 'The quest is recorded as failed and enters the penalty zone: a small XP and gold cost, plus a corrective mission.',
+  'لو عندك عذر (مرض، إصابة، طارئ) استخدم "إعفاء" بدل الفشل.': 'If you have a real reason (illness, injury, emergency), use EXEMPT instead.',
+  'أيوه فشلت': 'YES, FAILED', 'إعفاء بعذر': 'EXEMPT WITH REASON',
+  '٥ دقايق ترتيب للمكان اللي حواليك': 'Five minutes tidying your surroundings',
+  '١٠ دقايق مشي في الهوا الطلق': 'Ten minutes walking outside',
+  'اكتب في ٣ سطور: إيه اللي منعك، وإيه أول خطوة بكرة': 'Three lines: what blocked you, and the first step tomorrow',
+  'اشرب كوب ماء واعمل ١٠ أنفاس عميقة': 'Drink water and take ten slow breaths',
+  'افتح المهمة اللي فشلت فيها واشتغل ٥ دقايق بس': 'Open the quest you failed and work five minutes',
+  'اقفل الموبايل ١٥ دقيقة كاملة': 'Phone down for fifteen full minutes',
+  'اليوم بيتقفل الساعة': 'The day closes at',
+  'آلة إنجاز': 'OUTPUT MACHINE',
+  'رتبة D': 'RANK D', 'رتبة C': 'RANK C', 'رتبة B': 'RANK B', 'رتبة A': 'RANK A', 'رتبة S': 'RANK S',
+  'المستوى ٠': 'LEVEL 0',
+  'ARABIC': 'ARABIC',
+  'الباقة العامة': 'GENERIC PACK',
+  'الأصوات': 'SOUND & VOICE', 'فئات الأصوات': 'SOUND CATEGORIES', 'التنبيهات': 'NOTIFICATIONS',
+  'البيانات': 'DATA', 'عن التطبيق': 'ABOUT',
+  'اللغة': 'LANGUAGE',
+  'المهام اللي لسه مفتوحة بتتحوّل لمنطقة العقاب.': 'Quests still open move to the penalty zone.',
+
+  /* ---- system messages / toasts ---- */
+  'مهمة جديدة اتفعّلت': 'QUEST ADDED',
+  'اتسجل إعفاء:': 'EXEMPTION LOGGED:',
+  'إعفاء مسجّل — رجع لك': 'EXEMPTION LOGGED. RETURNED:',
+  'اتستخدمت:': 'USED:',
+  'اتفعّل:': 'EQUIPPED:', 'اتقفل:': 'UNEQUIPPED:',
+  'اشتريت': 'BOUGHT',
+  'الباقة اتغيرت:': 'PACK CHANGED:',
+  'الباقة اتطبّقت على مهام النهاردة': 'PACK APPLIED TO TODAY',
+  'مفيش مهام يومية مفتوحة النهاردة': 'No open daily quests today',
+  'اللقب اتفعّل:': 'TITLE EQUIPPED:',
+  'الصوت اتشغل': 'VOICE TEST', 'بيتشغل...': 'PLAYING...',
+  'الإشعارات اتفعّلت': 'NOTIFICATIONS ON',
+  'الإشعارات مرفوضة من المتصفح': 'Notifications refused by the browser',
+  'المتصفح ده مش بيدعم الإشعارات': 'This browser has no notification support',
+  'فعّل الإشعارات الأول': 'Turn notifications on first',
+  'ده إشعار تجريبي — النظام شغال': 'Test notification. The System is live.',
+  'توكين الراحة بيتستخدم من منطقة العقاب': 'Rest tokens are used from the penalty zone',
+  'افتح مهارة FOCUS MODE الأول': 'Unlock FOCUS MODE first',
+  'درع السلسلة أنقذ سلسلتك': 'Streak shield held',
+  'مهمة تصحيحية خلصت (+15 XP)': 'CORRECTIVE MISSION CLEARED (+15 XP)',
+  'حصل خطأ:': 'ERROR:',
+  'تمام': 'OK',
+  'THE SYSTEM شغال — ابدأ أول مهمة': 'THE SYSTEM IS LIVE. START YOUR FIRST QUEST.',
+  'PERFECT DAY — كل مهام اليوم خلصت (+50 XP)': 'PERFECT DAY — EVERY QUEST CLEARED (+50 XP)',
+  'يوم كامل. كل مهامك خلصت': 'Perfect day. Every quest cleared.',
+  'مرحبا': 'Welcome',
+  'النظام شغال. ابدأ مهمتك': 'The System is live. Begin your quest.',
+  'تم إكمال المهمة': 'Quest complete.',
+  'فشلت المهمة': 'Quest failed.',
+  'ارتفع مستواك. المستوى': 'Level up. Level',
+  'رتبة جديدة.': 'New rank.',
+  'رتبتك بقت': 'Your rank is now',
+  'إنجاز جديد.': 'Achievement unlocked.',
+  'ظل جديد انضم لجيشك.': 'A new shadow joined your army.',
+  'الزعيم اتغلب': 'Boss defeated.',
+  'انتهى الدنجن. مبروك': 'Dungeon cleared.',
+  'مواجهة الزعيم بدأت': 'Boss fight started.',
+
+  'دخلت الدنجن': 'You entered the dungeon.',
+  'خلصت جلسة التركيز': 'Focus session complete.',
+  'وضع التركيز.': 'Focus mode.',
+  'الزعيم اتغلب': 'Boss defeated.',
+  'خلصت': 'done',
+  'فات ميعادها': 'overdue',
+  'فاضل أقل من ساعة': 'less than an hour left',
+  'نقطة إحصاء +': 'stat points +',
+  'مكافأة إنجاز:': 'Achievement reward:',
+  'مكافأة رتبة': 'Rank reward',
+  'مكافأة يوم كامل': 'Perfect day bonus',
+  'جلسة تركيز': 'Focus session',
+  'جلسة تركيز اتقفلت بدون مكافأة': 'Focus session closed without reward',
+  'يوم جديد — النظام جهّز مهامك': 'New day. Quests generated.',
+  'السلسلة انكسرت': 'Streak broken.',
+  'درع السلسلة اتحرق — السلسلة فضلت': 'Streak shield spent. Streak held.',
+  'وضع الاستشفاء مفعّل — مفيش مهام جديدة': 'Recovery mode on. No new quests.',
+  'اليوم خلص': 'Day ended',
+  'انتهى اليوم': 'Day ended',
+  'المستخدم سجّلها فاشلة': 'Marked failed by the player',
+  'عذر': 'excuse',
+  'فشل': 'failed',
+  'انتهى الدنجن. مبروك': 'Dungeon cleared.',
+  'الهدف الرئيسي:': 'MAIN OBJECTIVE:',
+  'هدف طويل المدى — بيتقدم بخطوات صغيرة.': 'A long-range goal, advanced in small steps.',
+  'عندك': 'You have',
+  'حصل خطأ': 'An error occurred'
+};
+
+/* reverse map, built once: english -> arabic */
+const AR = {};
+Object.keys(EN).forEach(k => { const v = EN[k]; if (!(v in AR)) AR[v] = k; });
+
+/* composed strings: numbers and names inside a sentence */
+const EN_RULES = [
+  [/^(\d+) من (\d+)$/, '$1 of $2'],
+  [/^(\d+) شغالة$/, '$1 active'],
+  [/^آخر (\d+) يوم$/, 'last $1 days'],
+  [/^(\d+) يوم مسجل$/, '$1 days logged'],
+  [/^(\d+) نشط$/, '$1 active'],
+  [/^(\d+) مهام لليوم$/, '$1 quests today'],
+  [/^(\d+) مهمة$/, '$1 quests'],
+  [/^(\d+) مهام$/, '$1 quests'],
+  [/^(\d+) يوم$/, '$1 days'],
+  [/^آخر (\d+) يوم$/, 'last $1 days'],
+  [/^عندك (\d+) نقطة إحصاء مش موزّعة\.$/, 'You have $1 stat points unassigned.'],
+  [/^⚠ منطقة العقاب: (\d+) مهمة محتاجة تصحيح\.$/, '⚠ PENALTY ZONE: $1 quests need correction.'],
+  [/^⚠ عندك (\d+) مهمة في منطقة العقاب\.$/, '⚠ $1 quests are in the penalty zone.'],
+  [/^✓ خلصت ?(.*)$/, '✓ done $1'],
+  [/^✕ فشلت — منطقة العقاب$/, '✕ failed — penalty zone'],
+  [/^⚑ إعفاء: (.*)$/, '⚑ exempt: $1'],
+  [/^(\d+) دقيقة$/, '$1 min'],
+  [/^(\d+) س (\d+) د$/, '$1h $2m'],
+  [/^(\d+) يوم$/, '$1d'],
+  [/^\+(\d+) ◈$/, '+$1 ◈'],
+  [/^جلسة (\d+) دقيقة شغالة$/, '$1 min session running'],
+  [/^جلسة (\d+) دقيقة$/, '$1 min session'],
+  [/^فاضل (\d+:\d+)\. لو قفلت بدري مش هتاخد XP الجلسة كاملة\.$/, '$1 left. Close early and you forfeit the session XP.'],
+  [/^(\d+) من (\d+)$/, '$1 of $2'],
+  [/^مكافأة: \+(\d+) XP · \+(\d+) ذهب$/, 'REWARD: +$1 XP · +$2 ◈'],
+  [/^REWARD: \+(\d+) XP · \+(\d+) ذهب$/, 'REWARD: +$1 XP · +$2 ◈'],
+  [/^دنجن مكتمل$/, 'dungeon cleared'],
+  [/^(\d+) أيام$/, '$1 days'],
+  [/^SHADOW UNLOCKED$/, 'SHADOW UNLOCKED']
+];
+
+function lang() { return (S && S.settings && S.settings.lang) || 'en'; }
+
+
+/* composed sentences: recurse into the parts so names and numbers survive */
+function translateComposite(core) {
+  let m;
+  if ((m = core.match(/^([A-Z][A-Z0-9 ()'&\/-]*?)\s*[\u2014\u2013-]\s*(.+)$/))) return m[1].trim() + ' \u2014 ' + (translate(m[2]) || m[2]);
+  if ((m = core.match(/^اليوم بيتقفل الساعة ([\d:]+)\.\s*(.*)$/))) return 'The day closes at ' + m[1] + '. ' + (translate(m[2]) || m[2]);
+  if ((m = core.match(/^الهدف الرئيسي: (.+)$/))) return 'MAIN OBJECTIVE: ' + m[1];
+  if ((m = core.match(/^النظام اتفعّل للاعب (.+?) — (.+)$/))) return 'SYSTEM INITIALISED FOR ' + m[1].toUpperCase() + ' — ' + (translate(m[2]) || m[2]).toUpperCase();
+  if ((m = core.match(/^النظام اتفعّل للاعب (.+)$/))) return 'SYSTEM INITIALISED FOR ' + m[1];
+  if ((m = core.match(/^(.+?) — \+(\d+) ذهب$/))) return (translate(m[1]) || m[1]) + ' — +' + m[2] + ' ◈';
+  if ((m = core.match(/^(.+?) — (\d+) ذهب$/))) return (translate(m[1]) || m[1]) + ' — ' + m[2] + ' ◈';
+  if ((m = core.match(/^(-?\d+) XP · (-?\d+) ذهب(.*)$/))) return m[1] + ' XP · ' + m[2] + ' ◈' + m[3];
+  if ((m = core.match(/^(.+?) · اليوم (\d+)$/))) return (translate(m[1]) || m[1]) + ' · DAY ' + m[2];
+  if ((m = core.match(/^⏱ (.+)$/))) return '⏱ ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^شوف كل المهام \((\d+)\)$/))) return 'SHOW ALL (' + m[1] + ')';
+  if ((m = core.match(/^(\d+) س (\d+) د$/))) return m[1] + 'h ' + m[2] + 'm';
+  if ((m = core.match(/^(\d+) يوم$/))) return m[1] + 'd';
+  if ((m = core.match(/^(\d+) دقيقة$/))) return m[1] + ' min';
+  if ((m = core.match(/^(\d+) نوع$/))) return m[1] + ' types';
+  if ((m = core.match(/^(\d+) مهمة(.*)$/))) return m[1] + ' quests' + (translate(m[2].trim()) ? ' ' + translate(m[2].trim()) : m[2]);
+  if ((m = core.match(/^(\d+) مهام(.*)$/))) return m[1] + ' quests' + (translate(m[2].trim()) ? ' ' + translate(m[2].trim()) : m[2]);
+  if ((m = core.match(/^المستوى (\d+\/\d+)$/))) return 'LEVEL ' + m[1];
+  if ((m = core.match(/^المستوى (\d+)$/))) return 'LEVEL ' + m[1];
+  if ((m = core.match(/^محتاج (.+?) الأول$/))) return 'needs ' + (translate(m[1]) || m[1]) + ' first';
+  if ((m = core.match(/^رتبة (.+)$/))) return 'RANK ' + m[1];
+  if ((m = core.match(/^النظام ولّد (\d+) مهام لليوم$/))) return 'SYSTEM GENERATED ' + m[1] + ' QUESTS';
+  if ((m = core.match(/^فشلت: (.+)$/))) return 'FAILED: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^أكملت: (.+) \(\+(\d+) XP، \+(\d+) ذهب\)$/))) return 'QUEST COMPLETE: ' + (translate(m[1]) || m[1]) + ' (+' + m[2] + ' XP, +' + m[3] + ' ◈)';
+  if ((m = core.match(/^سجّلت: (.+) \(متابعة، من غير نقاط\)$/))) return 'TRACKED: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^منطقة العقاب: -(\d+) XP · -(\d+) ذهب$/))) return 'PENALTY: -' + m[1] + ' XP · -' + m[2] + ' ◈';
+  if ((m = core.match(/^جلسة تركيز (\d+) دقيقة بدأت$/))) return 'FOCUS SESSION STARTED: ' + m[1] + ' MIN';
+  if ((m = core.match(/^جلسة تركيز خلصت \((\d+) دقيقة، \+(\d+) XP\)$/))) return 'FOCUS SESSION DONE (' + m[1] + ' MIN, +' + m[2] + ' XP)';
+  if ((m = core.match(/^مهمة جديدة: (.+)$/))) return 'QUEST ADDED: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^إنجاز: (.+)$/))) return 'ACHIEVEMENT: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^إنجاز جديد\. (.+)$/))) return 'Achievement unlocked. ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^ظل جديد انضم: (.+)$/))) return 'SHADOW JOINED: ' + m[1];
+  if ((m = core.match(/^لقب جديد: (.+)$/))) return 'TITLE: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^دخلت دنجن: (.+)$/))) return 'DUNGEON ENTERED: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^خلصت الدنجن: (.+)$/))) return 'DUNGEON CLEARED: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^مهمة دنجن خلصت: (.+)$/))) return 'Dungeon mission: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^بدأت مواجهة: (.+)$/))) return 'BOSS FIGHT: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^أصبت الزعيم: (.+)$/))) return 'Boss hit: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^هزمت الزعيم: (.+)$/))) return 'BOSS DEFEATED: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^فات ميعاد الزعيم: (.+)$/))) return 'Boss deadline missed: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^الدنجن انتهى وقته: (.+)$/))) return 'Dungeon expired: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^مهمة عشوائية ظهرت: (.+)$/))) return 'RANDOM QUEST: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^مهمة طارئة: (.+)$/))) return 'EMERGENCY QUEST: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^اشتريت: (.+) \(-(\d+) ذهب\)$/))) return 'BOUGHT: ' + (translate(m[1]) || m[1]) + ' (-' + m[2] + ' ◈)';
+  if ((m = core.match(/^شراء: (.+)$/))) return 'PURCHASE: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^استخدمت مكافأة: (.+)$/))) return 'Reward used: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^ترقية مهارة: (.+?) → (\d+)$/))) return 'Skill upgraded: ' + (translate(m[1]) || m[1]) + ' → ' + m[2];
+  if ((m = core.match(/^عقوبة: (.+)$/))) return 'Penalty: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^إكمال: (.+)$/))) return 'Complete: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^دنجن مكتمل: (.+)$/))) return 'Dungeon cleared: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^هزيمة زعيم: (.+)$/))) return 'Boss defeated: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^هدف زعيم: (.+)$/))) return 'Boss objective: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^مهمة دنجن: (.+)$/))) return 'Dungeon mission: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^إعفاء: (.+?)( \(.+\))?$/))) return 'EXEMPTION: ' + (translate(m[1]) || m[1]) + (m[2] ? ' (' + (translate(m[2].trim().replace(/[()]/g,'')) || m[2].trim()) + ')' : '');
+  if ((m = core.match(/^استرداد إعفاء: (.+)$/))) return 'Exemption refund: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^مكافأة إنجاز: (.+)$/))) return 'Achievement reward: ' + (translate(m[1]) || m[1]);
+  if ((m = core.match(/^مكافأة رتبة (.+)$/))) return 'Rank reward ' + m[1];
+  if ((m = core.match(/^المستوى (\d+) — نقاط إحصاء \+(\d+)$/))) return 'LEVEL ' + m[1] + ' — +' + m[2] + ' STAT POINTS';
+  if ((m = core.match(/^رتبة جديدة: (.+)$/))) return 'RANK UP: ' + m[1];
+  if ((m = core.match(/^اليوم بيتقفل الساعة (\d+:\d+)\. المهام اللي لسه مفتوحة بتتحوّل لمنطقة العقاب\.$/)))
+  if ((m = core.match(/^(.+?) — (.+)$/)) && !/^[A-Z]/.test(m[2])) return (translate(m[1]) || m[1]) + ' — ' + (translate(m[2]) || m[2]);
+  if ((m = core.match(/^(.+?) · (.+)$/))) return (translate(m[1]) || m[1]) + ' · ' + (translate(m[2]) || m[2]);
+  if ((m = core.match(/^الهدف الرئيسي: (.+)$/))) return 'MAIN OBJECTIVE: ' + m[1];
+  if ((m = core.match(/^النظام اتفعّل للاعب (.+?) — (.+)$/))) return 'SYSTEM INITIALISED FOR ' + m[1].toUpperCase() + ' — ' + (translate(m[2]) || m[2]).toUpperCase();
+  if ((m = core.match(/^النظام اتفعّل للاعب (.+)$/))) return 'SYSTEM INITIALISED FOR ' + m[1];
+  if ((m = core.match(/^(-?\d+) XP · (-?\d+) ذهب(.*)$/))) return m[1] + ' XP · ' + m[2] + ' ◈' + m[3];
+  if ((m = core.match(/^منطقة العقاب: (-?\d+) XP · (-?\d+) ذهب$/))) return 'PENALTY ZONE: ' + m[1] + ' XP · ' + m[2] + ' ◈';
+  if ((m = core.match(/^LV (\d+) · (\d+) مهمة · (\d+) XP$/))) return 'LV ' + m[1] + ' · ' + m[2] + ' quests · ' + m[3] + ' XP';
+  return null;
+}
+
+function translate(s) {
+  if (s == null) return s;
+  const core = String(s).trim();
+  if (!core) return s;
+  if (EN[core]) return EN[core];
+  for (let i = 0; i < EN_RULES.length; i++) {
+    if (EN_RULES[i][0].test(core)) return core.replace(EN_RULES[i][0], EN_RULES[i][1]);
+  }
+  return translateComposite(core);
+}
+function untranslate(s) {
+  if (s == null) return s;
+  const core = String(s).trim();
+  if (!core) return s;
+  if (AR[core]) return AR[core];
+  return null;
+}
+/* translate one display string in the current language */
+function T(s) {
+  if (s == null) return s;
+  const L = lang();
+  const out = L === 'en' ? translate(s) : untranslate(s);
+  return out == null ? s : out;
+}
+
+function localize(root) {
+  if (!root) return;
+  const L = lang();
+  const nodes = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    const raw = n.nodeValue;
+    if (!raw) return;
+    const core = raw.trim();
+    if (!core) return;
+    if (L === 'en') {
+      if (!/[\u0600-\u06FF]/.test(core)) return;
+      const en = translate(core);
+      if (en != null) n.nodeValue = raw.replace(core, en);
+    } else {
+      if (/[\u0600-\u06FF]/.test(core)) return;
+      const ar = untranslate(core);
+      if (ar != null) n.nodeValue = raw.replace(core, ar);
+    }
+  });
+  const attrs = ['placeholder', 'aria-label', 'title', 'value'];
+  root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el => {
+    attrs.forEach(a => {
+      const v = el.getAttribute(a);
+      if (!v) return;
+      const out = L === 'en' ? (translate(v) || null) : (untranslate(v) || null);
+      if (out) el.setAttribute(a, out);
+    });
+  });
+  root.querySelectorAll('option').forEach(o => {
+    const core = (o.textContent || '').trim();
+    if (!core) return;
+    const out = L === 'en' ? translate(core) : untranslate(core);
+    if (out) o.textContent = out;
+  });
+}
+
+function applyLang() {
+  const L = lang();
+  const html = document.documentElement;
+  html.setAttribute('lang', L === 'en' ? 'en' : 'ar');
+  html.setAttribute('dir', L === 'en' ? 'ltr' : 'rtl');
+  document.title = 'THE SYSTEM';
+  if (S) S.settings.lang = L;
+}
+
+ACTIONS['lang'] = ds => {
+  S.settings.lang = ds.v === 'ar' ? 'ar' : 'en';
+  applyLang();
+  save();
+  render();
+  toast(S.settings.lang === 'en' ? 'LANGUAGE: ENGLISH' : 'اللغة: العربية', 'ok');
+};
+
 /* ============================== AWAKENING / CINEMATIC ============================== */
 const AW_LINES = [
   '[ SYSTEM INITIALIZATION ]',
@@ -2737,7 +3379,7 @@ function awakenSetup() {
     '<div class="setup" id="aw-form">' +
       '<div class="tiny center" style="margin-bottom:12px;line-height:1.9">النظام محتاج بيانات بسيطة عشان يبدأ.<br>كل حاجة بتتخزن على جهازك بس.</div>' +
       '<label>اسم اللاعب</label><input id="aw-name" placeholder="اكتب اسمك" maxlength="24" value="">' +
-      '<label>أهدافك الحقيقية (سطر لكل هدف)</label><textarea id="aw-goals" placeholder="مثال:&#10;أوصل ١٠ آلاف جنيه من الكليبنج&#10;أخس ٥ كيلو&#10;أتعلم إنجليزي للمحادثة"></textarea>' +
+      '<label>أهدافك الحقيقية (سطر لكل هدف)</label><textarea id="aw-goals" placeholder="مثال:&#10;أوصل لوزن معين&#10;أتعلم مهارة جديدة&#10;أقرأ ١٢ كتاب"></textarea>' +
       '<label>يومك شكلها إيه؟</label><textarea id="aw-schedule" placeholder="مثال: بصحى ٨، جيم ٦ المغرب، مذاكرة بالليل"></textarea>' +
       '<label>شدة المهام اليومية</label><select id="aw-diff">' +
         '<option value="light">خفيف — ٣ مهام في اليوم</option>' +
@@ -2748,13 +3390,14 @@ function awakenSetup() {
         [0, 1, 2, 3, 4, 5, 6].map(h => '<option value="' + h + '"' + (h === 0 ? ' selected' : '') + '>' + pad2(h) + ':00</option>').join('') +
       '</select>' +
       '<label>الإشعارات</label>' +
-      '<div class="switch" style="border:0;padding:4px 0"><div class="lab">فعّل إشعارات النظام<small>تذكيرات المهام والمواعيد</small></div>' +
+      '<div class="switch" style="border:0;padding:4px 0"><div class="lab">أفعّل إشعارات المتصفح<small>تذكيرات المهام والمواعيد</small></div>' +
         '<div class="sw" id="aw-notify" data-act="aw-toggle-notify" role="switch" aria-checked="false"></div></div>' +
       '<div class="btn-row" style="margin-top:14px">' +
         '<button class="btn primary block" data-act="aw-finish">ابدأ اللعبة</button>' +
       '</div>' +
       '<div class="tiny center" style="margin-top:10px">مستوى ١ · رتبة E · صفر XP</div>' +
     '</div>';
+  localize(box);
 }
 
 ACTIONS['aw-toggle-notify'] = async () => {
@@ -2776,6 +3419,7 @@ ACTIONS['aw-finish'] = () => {
   S.player.goals = goals;
   S.player.schedule = schedule;
   S.player.diffPref = diff;
+  S.player.pack = (typeof window.__PACK_DETECT__ === 'function') ? window.__PACK_DETECT__(name) : 'generic';
   S.settings.resetHour = reset;
   S.introDone = true;
   S.createdAt = nowISO();
@@ -2788,7 +3432,7 @@ ACTIONS['aw-finish'] = () => {
       type: 'main', diff: 'legendary', cat: 'custom', prog: { cur: 0, max: 1 }, source: 'system'
     });
   });
-  log('system', 'النظام اتفعّل للاعب ' + S.player.name);
+  log('system', 'النظام اتفعّل للاعب ' + S.player.name + ' — ' + PACKS[S.player.pack].ar);
   save();
   $('#awaken').classList.add('hidden');
   $('#awaken').innerHTML = '';
@@ -2810,6 +3454,7 @@ function showLogin() {
       '<div class="aw-line">' + (S.quests.filter(q => q.status === 'active').length) + ' QUEST(S) ACTIVE</div>' +
     '</div>' +
     '<div class="aw-skip"><button class="btn ghost sm" data-act="login-skip">دخول</button></div>';
+  localize(box);
   window.__loginTimer = setTimeout(hideLogin, 2200);
 }
 function hideLogin() {
@@ -2901,12 +3546,13 @@ function boot() {
     S = freshState();
     save();
     initFX();
+    applyLang();
     startAwakening();
     setInterval(tick, 15000);
     return;
   }
-  syncSystemNotifications();
   initFX();
+  applyLang();
   const rolled = rollDay();
   if (rolled) log('system', 'يوم جديد — النظام جهّز مهامك');
   CUR = 'home';
@@ -2938,7 +3584,7 @@ document.addEventListener('visibilitychange', () => {
 /* test hooks (used by automated checks) */
 window.__SYS = {
   get state() { return S; },
-  ACTIONS, SCREENS, notify,
+  ACTIONS, SCREENS, notify, translate, T, localize, lang,
   go, render, rollDay, completeQuest, failQuest, addQuest, addXP, addGold,
   questReward, xpNeed, startDungeon, dungeonMission, startBoss, bossHit,
   buyItem, exemptPenalty, rollRandom, rollEmergency, genDaily, save, loadState

@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'the-system-ui-0.2.0-1';
+const CACHE = 'the-system-ui-1.0.0-1';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const ROOT = new URL('./', self.location.href);
 self.addEventListener('install', event => {
