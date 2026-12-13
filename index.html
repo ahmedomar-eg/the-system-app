@@ -1,0 +1,2952 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>THE SYSTEM</title>
+<meta name="theme-color" content="#04060c">
+<meta name="description" content="THE SYSTEM - نظام تطور حياتي حقيقي">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#04060c; --bg2:#070d1a; --bg3:#0a1426;
+  --panel:rgba(9,17,32,.82); --panel2:rgba(12,22,40,.9);
+  --line:rgba(70,170,255,.26); --line2:rgba(90,200,255,.55);
+  --cyan:#35e6ff; --blue:#2f7bff; --violet:#8b5cf6; --purple:#5b2ea8;
+  --text:#dbe9ff; --dim:#8098bd; --dim2:#5d7196;
+  --gold:#ffc857; --red:#ff4d6d; --green:#3ddc97; --orange:#ff9f43;
+  --r:14px;
+  --font:'Segoe UI',system-ui,-apple-system,'Noto Sans Arabic','Noto Kufi Arabic',sans-serif;
+  --mono:ui-monospace,'SF Mono','Roboto Mono',Menlo,monospace;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:
+    radial-gradient(900px 520px at 82% -8%, rgba(47,123,255,.16), transparent 62%),
+    radial-gradient(760px 480px at 8% 8%, rgba(139,92,246,.13), transparent 60%),
+    radial-gradient(700px 500px at 50% 108%, rgba(53,230,255,.09), transparent 62%),
+    var(--bg);
+  color:var(--text);font-family:var(--font);
+  overflow:hidden;overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:repeating-linear-gradient(to bottom, rgba(120,200,255,.035) 0 1px, transparent 1px 3px);
+  mix-blend-mode:screen;opacity:.55;
+}
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%);
+}
+#fx{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.85}
+#app{position:relative;z-index:1;display:flex;flex-direction:column;height:100%;max-width:1180px;margin:0 auto}
+.hidden{display:none!important}
+
+/* ============ HUD ============ */
+.hud{
+  position:relative;padding:calc(8px + var(--safe-t)) 12px 8px;
+  background:linear-gradient(180deg, rgba(6,12,24,.96), rgba(6,12,24,.72));
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(14px);z-index:6;flex:0 0 auto;
+}
+.hud-row{display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.brand-mark{
+  width:30px;height:30px;flex:0 0 auto;border:1px solid var(--line2);border-radius:9px;
+  display:grid;place-items:center;background:radial-gradient(circle at 30% 20%, rgba(53,230,255,.28), rgba(10,20,38,.9));
+  box-shadow:0 0 14px rgba(53,230,255,.35), inset 0 0 10px rgba(53,230,255,.2);
+  font-family:var(--mono);font-size:15px;color:var(--cyan);font-weight:700
+}
+.brand-txt{font-family:var(--mono);letter-spacing:.16em;font-size:11.5px;color:var(--cyan);text-transform:uppercase;white-space:nowrap;direction:ltr}
+.brand-sub{font-size:10px;color:var(--dim2);margin-top:1px}
+.hud-spacer{flex:1}
+.hud-stats{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pill{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(12,24,44,.7);font-size:11px;font-family:var(--mono);
+  letter-spacing:.04em;white-space:nowrap
+}
+.pill b{font-weight:700}
+.pill.gold{border-color:rgba(255,200,87,.4);color:var(--gold)}
+.pill.cyan{border-color:rgba(53,230,255,.4);color:var(--cyan)}
+.pill.violet{border-color:rgba(139,92,246,.45);color:#c3aaff}
+.pill.red{border-color:rgba(255,77,109,.45);color:var(--red)}
+.icon-btn{
+  width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(12,24,44,.7);
+  color:var(--text);display:grid;place-items:center;cursor:pointer;font-size:15px;padding:0
+}
+.icon-btn:active{transform:scale(.95)}
+.xp-wrap{margin-top:7px;display:flex;align-items:center;gap:8px}
+.xp-bar{position:relative;flex:1;height:9px;border-radius:999px;background:rgba(20,34,60,.9);border:1px solid rgba(70,170,255,.22);overflow:hidden}
+.xp-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#2f7bff,#35e6ff 70%,#8bfaff);
+  box-shadow:0 0 12px rgba(53,230,255,.7);transition:width .6s cubic-bezier(.2,.8,.2,1);position:relative;overflow:hidden}
+.xp-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);
+  transform:translateX(-100%);animation:shimmer 2.8s linear infinite}
+@keyframes shimmer{to{transform:translateX(100%)}}
+.xp-txt{font-family:var(--mono);font-size:10px;color:var(--dim);white-space:nowrap;letter-spacing:.03em;direction:ltr;unicode-bidi:isolate}
+
+/* ============ VIEW ============ */
+#view{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:12px 12px calc(16px + 68px + var(--safe-b));
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin}
+#view::-webkit-scrollbar{width:6px}
+#view::-webkit-scrollbar-thumb{background:rgba(70,170,255,.25);border-radius:99px}
+.screen{animation:screenIn .38s cubic-bezier(.2,.8,.2,1) both}
+@keyframes screenIn{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
+
+/* ============ PANELS ============ */
+.panel{
+  position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  padding:14px;margin-bottom:12px;backdrop-filter:blur(10px);
+  box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(120,200,255,.06);
+  animation:panelIn .42s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.panel::before,.panel::after{
+  content:'';position:absolute;width:14px;height:14px;border:1px solid var(--line2);pointer-events:none;opacity:.75
+}
+.panel::before{top:-1px;right:-1px;border-left:0;border-bottom:0;border-top-right-radius:var(--r)}
+.panel::after{bottom:-1px;left:-1px;border-right:0;border-top:0;border-bottom-left-radius:var(--r)}
+.panel.glow{border-color:rgba(53,230,255,.45);box-shadow:0 0 0 1px rgba(53,230,255,.08),0 0 26px rgba(53,230,255,.16),inset 0 0 22px rgba(53,230,255,.05)}
+.panel.violet{border-color:rgba(139,92,246,.42);box-shadow:0 0 24px rgba(139,92,246,.14)}
+.p-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.p-title{font-family:var(--mono);font-size:12px;letter-spacing:.18em;color:var(--cyan);text-transform:uppercase;display:flex;align-items:center;gap:7px}
+.p-title .dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.p-sub{font-size:11px;color:var(--dim2);margin-right:auto}
+.p-title.small{font-size:11px;letter-spacing:.12em}
+
+/* ============ TEXT ============ */
+h1,h2,h3,h4{margin:0;font-weight:700}
+.h-lg{font-size:20px;letter-spacing:.01em}
+.h-md{font-size:16px}
+.muted{color:var(--dim)}
+.tiny{font-size:11px;color:var(--dim2)}
+.mono{font-family:var(--mono)}
+.center{text-align:center}
+.row{display:flex;gap:8px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.spread{justify-content:space-between}
+.grow{flex:1}
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent);margin:12px 0}
+
+/* ============ BUTTONS ============ */
+.btn{
+  position:relative;border:1px solid var(--line2);border-radius:11px;background:linear-gradient(180deg,rgba(28,54,96,.9),rgba(12,24,44,.9));
+  color:var(--text);font-family:var(--font);font-size:13px;font-weight:600;padding:10px 14px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .12s,box-shadow .2s,background .2s;
+  box-shadow:0 0 0 1px rgba(53,230,255,.06),0 6px 18px rgba(0,0,0,.35)
+}
+.btn:active{transform:scale(.97)}
+.btn:hover{box-shadow:0 0 16px rgba(53,230,255,.28)}
+.btn.primary{background:linear-gradient(180deg,rgba(53,230,255,.22),rgba(47,123,255,.18));border-color:rgba(53,230,255,.7);color:#eafcff;text-shadow:0 0 10px rgba(53,230,255,.5)}
+.btn.ghost{background:rgba(10,20,36,.6);border-color:var(--line);color:var(--dim)}
+.btn.danger{border-color:rgba(255,77,109,.6);color:#ffd5dd;background:linear-gradient(180deg,rgba(255,77,109,.18),rgba(40,10,20,.6))}
+.btn.gold{border-color:rgba(255,200,87,.65);color:#fff4d6;background:linear-gradient(180deg,rgba(255,200,87,.2),rgba(60,40,10,.55))}
+.btn.violet{border-color:rgba(139,92,246,.65);color:#efe6ff;background:linear-gradient(180deg,rgba(139,92,246,.22),rgba(30,16,60,.6))}
+.btn.sm{padding:7px 11px;font-size:12px;border-radius:9px}
+.btn.xs{padding:5px 9px;font-size:11px;border-radius:8px}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.45;pointer-events:none;filter:grayscale(.5)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ============ CARDS / LISTS ============ */
+.card{
+  border:1px solid var(--line);border-radius:12px;padding:11px;background:rgba(10,20,36,.62);
+  margin-bottom:9px;transition:border-color .2s,transform .15s
+}
+.card.done{opacity:.62;border-color:rgba(61,220,151,.35)}
+.card.failed{border-color:rgba(255,77,109,.4);background:rgba(40,10,18,.45)}
+.card.exempt{border-color:rgba(255,200,87,.35)}
+.card-top{display:flex;align-items:flex-start;gap:8px}
+.card-name{font-size:14px;font-weight:600;line-height:1.45}
+.card-desc{font-size:11.5px;color:var(--dim);margin-top:3px;line-height:1.6}
+.card-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.tag{
+  font-family:var(--font);font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:6px;
+  border:1px solid var(--line);color:var(--dim);background:rgba(20,34,60,.6);white-space:nowrap
+}
+.tag.xp{color:var(--cyan);border-color:rgba(53,230,255,.4);direction:ltr;unicode-bidi:isolate}
+.tag.gold{color:var(--gold);border-color:rgba(255,200,87,.4);direction:ltr;unicode-bidi:isolate}
+.tag.due,.tag.over{direction:rtl}
+.tag.easy{color:#7ee6b0;border-color:rgba(61,220,151,.35)}
+.tag.normal{color:#8fc6ff;border-color:rgba(47,123,255,.4)}
+.tag.hard{color:#ffbe6b;border-color:rgba(255,159,67,.4)}
+.tag.extreme{color:#ff8a9f;border-color:rgba(255,77,109,.45)}
+.tag.legendary{color:#d3b0ff;border-color:rgba(139,92,246,.5);box-shadow:0 0 10px rgba(139,92,246,.25)}
+.tag.due{color:#ffd08a;border-color:rgba(255,159,67,.5)}
+.tag.over{color:#ff9fb1;border-color:rgba(255,77,109,.6);background:rgba(60,10,20,.6)}
+.tag.type{color:#9fb6d8}
+.empty{padding:22px 10px;text-align:center;color:var(--dim2);font-size:12.5px;line-height:1.9}
+.empty .big{font-size:26px;display:block;margin-bottom:6px;opacity:.55}
+
+/* progress */
+.bar{height:7px;border-radius:99px;background:rgba(20,34,60,.9);overflow:hidden;border:1px solid rgba(70,170,255,.16)}
+.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width .5s}
+.bar.red>i{background:linear-gradient(90deg,#ff4d6d,#ff9f43)}
+.bar.violet>i{background:linear-gradient(90deg,var(--purple),var(--violet))}
+.bar.gold>i{background:linear-gradient(90deg,#b8860b,var(--gold))}
+
+/* ============ NAV ============ */
+.nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:7;display:flex;
+  background:linear-gradient(180deg,rgba(6,12,24,.86),rgba(4,8,16,.98));
+  border-top:1px solid var(--line);backdrop-filter:blur(16px);
+  padding:6px 4px calc(6px + var(--safe-b));max-width:1180px;margin:0 auto
+}
+.nav-item{
+  position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;border-radius:10px;
+  color:var(--dim2);font-size:10px;cursor:pointer;border:0;background:none;font-family:var(--font);
+  transition:color .2s,background .2s
+}
+.nav-item svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7}
+.nav-item.on{color:var(--cyan);background:rgba(53,230,255,.08);text-shadow:0 0 10px rgba(53,230,255,.5)}
+.nav-item.on svg{filter:drop-shadow(0 0 6px rgba(53,230,255,.7))}
+.nav-badge{position:absolute;top:0;right:calc(50% - 20px);min-width:14px;height:14px;border-radius:99px;
+  background:var(--red);color:#fff;font-size:9px;display:grid;place-items:center;padding:0 3px;font-family:var(--mono);
+  box-shadow:0 0 8px rgba(255,77,109,.7)}
+
+/* ============ DRAWER ============ */
+.drawer{position:fixed;inset:0;z-index:20;display:none}
+.drawer.open{display:block}
+.drawer-bg{position:absolute;inset:0;background:rgba(2,4,10,.78);backdrop-filter:blur(4px);animation:fadeIn .2s both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.drawer-panel{
+  position:absolute;top:0;bottom:0;right:0;width:min(340px,88%);overflow-y:auto;
+  background:linear-gradient(180deg,#071022,#04070f);border-left:1px solid var(--line2);
+  padding:calc(16px + var(--safe-t)) 14px calc(16px + var(--safe-b));
+  box-shadow:-14px 0 50px rgba(0,0,0,.7);animation:slideIn .28s cubic-bezier(.2,.8,.2,1) both
+}
+@keyframes slideIn{from{transform:translateX(100%)}to{transform:none}}
+.drawer h3{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--cyan);margin:14px 0 8px}
+.dr-item{
+  display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:10px;cursor:pointer;
+  border:1px solid transparent;font-size:13.5px;color:var(--text);background:none;width:100%;text-align:right;font-family:var(--font)
+}
+.dr-item:hover,.dr-item.on{background:rgba(53,230,255,.07);border-color:var(--line)}
+.dr-ico{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(30,54,96,.6);
+  border:1px solid var(--line);font-size:13px;flex:0 0 auto}
+.dr-item .tag{margin-right:auto}
+
+/* ============ MODAL ============ */
+.modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px}
+.modal-bg{position:absolute;inset:0;background:rgba(2,4,10,.82);backdrop-filter:blur(6px);animation:fadeIn .2s both}
+.modal-box{
+  position:relative;width:100%;max-width:440px;max-height:86vh;overflow-y:auto;
+  background:linear-gradient(180deg,rgba(10,20,38,.98),rgba(6,12,24,.99));
+  border:1px solid var(--line2);border-radius:16px;padding:16px;
+  box-shadow:0 0 50px rgba(53,230,255,.18),0 20px 60px rgba(0,0,0,.7);
+  animation:modalIn .3s cubic-bezier(.2,.8,.2,1) both
+}
+@keyframes modalIn{from{opacity:0;transform:scale(.94) translateY(12px)}to{opacity:1;transform:none}}
+.modal-box h3{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--cyan);margin-bottom:12px;text-transform:uppercase}
+
+/* ============ TOASTS ============ */
+#toast-root{position:fixed;left:0;right:0;bottom:calc(74px + var(--safe-b));z-index:40;display:flex;flex-direction:column-reverse;align-items:center;gap:7px;pointer-events:none;padding:0 12px}
+.toast{
+  max-width:min(430px,94vw);background:linear-gradient(180deg,rgba(14,28,50,.97),rgba(8,16,30,.97));
+  border:1px solid var(--line2);border-radius:11px;padding:9px 13px;font-size:12.5px;line-height:1.6;
+  box-shadow:0 0 24px rgba(53,230,255,.25),0 10px 30px rgba(0,0,0,.5);
+  animation:toastIn .3s cubic-bezier(.2,.8,.2,1) both;display:flex;gap:8px;align-items:center
+}
+@keyframes toastIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.toast.out{animation:toastOut .3s both}
+@keyframes toastOut{to{opacity:0;transform:translateY(10px)}}
+.toast.ok{border-color:rgba(61,220,151,.6)}
+.toast.warn{border-color:rgba(255,159,67,.6)}
+.toast.err{border-color:rgba(255,77,109,.65)}
+.toast.xp{border-color:rgba(53,230,255,.7);box-shadow:0 0 30px rgba(53,230,255,.35)}
+
+/* ============ AWAKENING ============ */
+#awaken{position:fixed;inset:0;z-index:60;background:#02040a;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+.aw-lines{font-family:var(--mono);font-size:13px;line-height:2.1;color:var(--cyan);text-align:center;
+  letter-spacing:.06em;min-height:190px;text-shadow:0 0 14px rgba(53,230,255,.6)}
+.aw-line{opacity:0;animation:awIn .5s both}
+@keyframes awIn{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}
+.aw-title{font-family:var(--mono);font-size:clamp(26px,9vw,46px);letter-spacing:.3em;color:#fff;
+  text-shadow:0 0 30px rgba(53,230,255,.9),0 0 60px rgba(47,123,255,.6);margin-bottom:18px;
+  animation:titleIn 1.1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes titleIn{from{opacity:0;letter-spacing:.9em;filter:blur(14px)}to{opacity:1;letter-spacing:.3em;filter:none}}
+.aw-skip{position:fixed;bottom:calc(20px + var(--safe-b));left:0;right:0;text-align:center}
+.setup{width:100%;max-width:460px}
+.setup label{display:block;font-size:11.5px;color:var(--dim);margin:12px 0 5px;font-family:var(--font);font-weight:600}
+.setup input,.setup select,.setup textarea{
+  width:100%;background:rgba(8,16,30,.9);border:1px solid var(--line);border-radius:10px;color:var(--text);
+  padding:10px 11px;font-family:var(--font);font-size:14px;outline:none;transition:border-color .2s
+}
+.setup input:focus,.setup select:focus,.setup textarea:focus{border-color:var(--line2);box-shadow:0 0 14px rgba(53,230,255,.2)}
+.setup textarea{min-height:92px;resize:vertical;line-height:1.8}
+.setup select{appearance:none}
+input[type=range]{-webkit-appearance:none;height:5px;background:rgba(30,54,96,.9);border-radius:99px;border:0;padding:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+  background:var(--cyan);box-shadow:0 0 12px rgba(53,230,255,.8);cursor:pointer}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(70,170,255,.1)}
+.switch:last-child{border-bottom:0}
+.switch .lab{font-size:13px}
+.switch .lab small{display:block;font-size:10.5px;color:var(--dim2);margin-top:2px;line-height:1.5}
+.sw{width:44px;height:25px;border-radius:99px;background:rgba(30,50,84,.9);border:1px solid var(--line);position:relative;cursor:pointer;flex:0 0 auto;transition:background .25s}
+.sw::after{content:'';position:absolute;top:2px;right:2px;width:19px;height:19px;border-radius:50%;background:#8ba4c9;transition:transform .25s,background .25s}
+.sw.on{background:rgba(53,230,255,.28);border-color:var(--line2)}
+.sw.on::after{transform:translateX(-19px);background:var(--cyan);box-shadow:0 0 12px rgba(53,230,255,.9)}
+
+/* ============ STATS GRID ============ */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{border:1px solid var(--line);border-radius:11px;padding:10px;background:rgba(10,20,36,.6)}
+.stat .v{font-family:var(--mono);font-size:17px;color:var(--cyan);font-weight:700;letter-spacing:.02em}
+.stat .k{font-size:10.5px;color:var(--dim2);margin-top:3px}
+.stat.gold .v{color:var(--gold)}
+.stat.violet .v{color:#c3aaff}
+.stat.green .v{color:var(--green)}
+.stat.red .v{color:var(--red)}
+
+/* attributes */
+.attr{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid rgba(70,170,255,.08)}
+.attr:last-child{border-bottom:0}
+.attr-k{font-family:var(--mono);font-size:11px;color:var(--cyan);width:42px;letter-spacing:.1em}
+.attr-name{font-size:11.5px;color:var(--dim);width:62px}
+.attr-bar{flex:1}
+.attr-v{font-family:var(--mono);font-size:13px;width:26px;text-align:center;color:#fff}
+.plus{width:24px;height:24px;border-radius:6px;border:1px solid var(--line2);background:rgba(53,230,255,.12);
+  color:var(--cyan);cursor:pointer;font-size:14px;line-height:1;display:grid;place-items:center;font-family:var(--mono)}
+
+/* charts */
+.chart-wrap{position:relative;width:100%;height:150px;margin-top:6px}
+canvas.chart{width:100%;height:100%;display:block;border-radius:8px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10.5px;color:var(--dim);margin-top:7px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-left:5px}
+
+/* skills */
+.skill{border:1px solid var(--line);border-radius:12px;padding:11px;background:rgba(10,20,36,.6);margin-bottom:9px}
+.skill.locked{opacity:.6}
+.skill-ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:15px;
+  background:radial-gradient(circle at 35% 25%,rgba(139,92,246,.4),rgba(10,20,36,.9));border:1px solid rgba(139,92,246,.5)}
+.pips{display:flex;gap:3px}
+.pip{width:14px;height:5px;border-radius:2px;background:rgba(40,60,100,.9)}
+.pip.on{background:linear-gradient(90deg,var(--blue),var(--cyan));box-shadow:0 0 7px rgba(53,230,255,.7)}
+
+/* inventory / shop */
+.item{border:1px solid var(--line);border-radius:12px;padding:10px;background:rgba(10,20,36,.6);
+  display:flex;gap:9px;align-items:flex-start;margin-bottom:8px}
+.item .ico{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-size:16px;flex:0 0 auto;
+  background:rgba(30,54,96,.7);border:1px solid var(--line)}
+.rarity-common{border-color:rgba(130,150,180,.4)}
+.rarity-uncommon{border-color:rgba(61,220,151,.45)}
+.rarity-rare{border-color:rgba(47,123,255,.55)}
+.rarity-epic{border-color:rgba(139,92,246,.6);box-shadow:0 0 14px rgba(139,92,246,.16)}
+.rarity-legendary{border-color:rgba(255,200,87,.65);box-shadow:0 0 16px rgba(255,200,87,.18)}
+.rarity-mythic{border-color:rgba(255,77,109,.7);box-shadow:0 0 20px rgba(255,77,109,.22)}
+.rarity-common .ico{color:#a9bbd4}.rarity-uncommon .ico{color:var(--green)}.rarity-rare .ico{color:#6fa8ff}
+.rarity-epic .ico{color:#c3aaff}.rarity-legendary .ico{color:var(--gold)}.rarity-mythic .ico{color:var(--red)}
+
+/* shadows */
+.shadow-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.shadow{position:relative;border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center;
+  background:linear-gradient(180deg,rgba(16,26,48,.9),rgba(8,14,26,.95));overflow:hidden;transition:transform .2s}
+.shadow.locked{filter:grayscale(1);opacity:.42}
+.shadow.unlocked{border-color:rgba(53,230,255,.5);box-shadow:0 0 22px rgba(53,230,255,.14),inset 0 0 24px rgba(53,230,255,.05)}
+.shadow .sigil{width:62px;height:62px;margin:0 auto 7px;display:block;filter:drop-shadow(0 0 10px rgba(53,230,255,.55))}
+.shadow .nm{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:#eaf6ff}
+.shadow .cat{font-size:10px;color:var(--dim2);margin-top:2px}
+.shadow .lvl{position:absolute;top:6px;left:6px;font-family:var(--mono);font-size:9px;color:var(--cyan);
+  border:1px solid var(--line);border-radius:5px;padding:1px 4px;background:rgba(6,12,24,.8)}
+.shadow .rar{position:absolute;top:6px;right:6px;font-size:8.5px;font-family:var(--mono);letter-spacing:.08em;color:var(--dim2)}
+
+/* boss */
+.boss{border:1px solid rgba(255,77,109,.4);border-radius:14px;padding:13px;margin-bottom:11px;
+  background:linear-gradient(180deg,rgba(30,10,20,.85),rgba(12,8,16,.92));position:relative;overflow:hidden}
+.boss.defeated{border-color:rgba(61,220,151,.4);background:linear-gradient(180deg,rgba(8,26,20,.8),rgba(8,14,16,.92))}
+.boss-name{font-family:var(--mono);font-size:13.5px;letter-spacing:.1em;color:#ffb3c1}
+.boss.defeated .boss-name{color:#a8f5cd}
+.hp{height:12px;border-radius:99px;background:rgba(40,10,18,.9);border:1px solid rgba(255,77,109,.35);overflow:hidden;position:relative}
+.hp>i{display:block;height:100%;background:linear-gradient(90deg,#ff2d55,#ff9f43);transition:width .6s cubic-bezier(.2,.8,.2,1);
+  box-shadow:0 0 14px rgba(255,45,85,.7)}
+.hp-txt{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:9px;color:#fff;letter-spacing:.1em}
+
+/* timeline */
+.tl{position:relative;padding-right:16px;margin-top:6px}
+.tl::before{content:'';position:absolute;top:4px;bottom:4px;right:4px;width:1px;background:linear-gradient(180deg,var(--cyan),rgba(139,92,246,.4),transparent)}
+.tl-item{position:relative;padding:0 14px 12px 0;font-size:12px;color:var(--dim);line-height:1.65}
+.tl-item::before{content:'';position:absolute;right:0;top:5px;width:9px;height:9px;border-radius:50%;
+  background:var(--bg);border:1px solid var(--cyan);box-shadow:0 0 8px rgba(53,230,255,.7)}
+.tl-item b{color:var(--text);font-weight:600}
+.tl-item .when{font-family:var(--mono);font-size:10px;color:var(--dim2);display:block;margin-bottom:1px}
+
+/* misc */
+.scroll-x{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.scroll-x::-webkit-scrollbar{display:none}
+.chip{padding:6px 11px;border-radius:99px;border:1px solid var(--line);background:rgba(10,20,36,.7);
+  font-size:12px;color:var(--dim);white-space:nowrap;cursor:pointer;font-family:var(--font)}
+.chip.on{color:var(--cyan);border-color:var(--line2);background:rgba(53,230,255,.12);box-shadow:0 0 12px rgba(53,230,255,.2)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(70,170,255,.08);font-size:12.5px}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--dim)}
+.kv span:last-child{font-family:var(--mono);color:var(--text);unicode-bidi:plaintext}
+.stat .v,.p-sub,.card-meta .tag,.toast span{unicode-bidi:plaintext}
+.fab{position:fixed;bottom:calc(78px + var(--safe-b));left:14px;z-index:8;width:52px;height:52px;border-radius:50%;
+  border:1px solid var(--line2);background:linear-gradient(180deg,rgba(53,230,255,.3),rgba(47,123,255,.2));
+  color:#eafcff;font-size:23px;display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 0 24px rgba(53,230,255,.5),0 8px 24px rgba(0,0,0,.5);animation:fabIn .4s both}
+@keyframes fabIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.fab:active{transform:scale(.94)}
+.alert{border:1px solid rgba(255,159,67,.55);background:rgba(50,30,6,.55);border-radius:11px;padding:11px;
+  font-size:12.5px;line-height:1.7;color:#ffe2b8;margin-bottom:10px}
+.alert.red{border-color:rgba(255,77,109,.6);background:rgba(50,8,18,.55);color:#ffd5dd}
+.alert.blue{border-color:rgba(53,230,255,.5);background:rgba(6,30,44,.5);color:#cdf6ff}
+.alert.green{border-color:rgba(61,220,151,.5);background:rgba(6,36,26,.5);color:#c9ffe6}
+.ico-svg-i{width:14px;height:14px;vertical-align:-2px;flex:0 0 auto}
+.item .ico svg{width:20px;height:20px}
+.skill-ico svg{width:18px;height:18px}
+.stat .ach-ico{color:var(--cyan);margin-bottom:4px}
+.stat .ach-ico svg{width:22px;height:22px}
+.tag svg{opacity:.9}
+body.reduced *{animation-duration:.001s!important;transition-duration:.001s!important}
+@media (max-width:420px){
+  .hud{padding-left:9px;padding-right:9px}
+  .brand-txt{font-size:10px;letter-spacing:.1em}
+  .brand-sub{display:none}
+  .pill{padding:3px 7px;font-size:10px}
+  .hud-stats{gap:4px}
+}
+@media (min-width:900px){
+  #view{max-width:840px;margin:0 auto;width:100%;padding:18px 20px calc(18px + 76px)}
+  .hud-row,.xp-wrap{max-width:840px;margin-left:auto;margin-right:auto}
+  .hud{padding-left:20px;padding-right:20px}
+}
+@media (min-width:760px){
+  #view{padding:16px 20px calc(16px + 76px)}
+  .grid2{grid-template-columns:repeat(4,1fr)}
+  .hud{padding:12px 20px}
+  .fab{bottom:calc(90px + var(--safe-b));left:calc(50% - 560px)}
+}
+@media (min-width:1100px){.grid3{grid-template-columns:repeat(6,1fr)}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="app">
+  <header class="hud" id="hud"></header>
+  <main id="view" aria-live="polite"></main>
+</div>
+<nav class="nav" id="nav" aria-label="التنقل"></nav>
+<div id="toast-root"></div>
+<div id="modal-root"></div>
+<div id="drawer" class="drawer"></div>
+<input id="file-in" type="file" accept="application/json,.json" style="display:none" aria-hidden="true">
+<div id="awaken" class="hidden"></div>
+<script>
+"use strict";
+/* =====================================================================
+   THE SYSTEM - real-life leveling engine
+   Single file. Offline. Everything in localStorage.
+   ===================================================================== */
+const STORE_KEY = 'the_system_v1';
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const pad2 = n => String(n).padStart(2, '0');
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dkey = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+function nextQuestReset(now = new Date()) {
+  const reset = Number.isInteger(S?.settings?.resetHour) ? S.settings.resetHour : 0;
+  const next = new Date(now);
+  next.setHours(reset, 0, 0, 0);
+  if (next <= now) { next.setDate(next.getDate() + 1); next.setHours(reset, 0, 0, 0); }
+  return next;
+}
+function todayKey() {
+  const now = new Date(), reset = Number.isInteger(S?.settings?.resetHour) ? S.settings.resetHour : 0;
+  const start = new Date(now);
+  start.setHours(reset, 0, 0, 0);
+  if (now < start) now.setDate(now.getDate() - 1);
+  return dkey(now);
+}
+const nowISO = () => new Date().toISOString();
+let uidN = 0;
+const uid = p => (p || 'id') + '-' + Date.now().toString(36) + '-' + (++uidN).toString(36) + Math.random().toString(36).slice(2, 5);
+const arNum = n => Number(n).toLocaleString('en-US');
+const fmtT = iso => { if (!iso) return ''; const d = new Date(iso); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+const fmtD = iso => { if (!iso) return ''; const d = new Date(iso); return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0); }
+function seededRand(seed) { let x = seed || 1; return function () { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
+function daysBetween(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
+
+
+/* ------------------------------ icon set (original inline SVG) ------------------------------ */
+const ICONS = {
+  training:   '<path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/>',
+  health:     '<path d="M12 3.5s6 6.4 6 10.4A6 6 0 0 1 6 14C6 10 12 3.5 12 3.5z"/>',
+  study:      '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M8 7.5h8M8 11h5"/>',
+  english:    '<path d="M4 20 9.5 5 15 20M6.2 15h6.6"/><path d="M17.5 8h3.5M19.2 8v8"/>',
+  reading:    '<path d="M12 6.6C10 4.9 7 4.6 4 5.1v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6-.2-8 1.5z"/><path d="M12 6.6v12.9"/>',
+  business:   '<rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8.5 7.5V6A1.5 1.5 0 0 1 10 4.5h4A1.5 1.5 0 0 1 15.5 6v1.5M3 12.5h18"/>',
+  discipline: '<path d="M12 3.2l7 2.9v6c0 4.6-3 7.6-7 8.9-4-1.3-7-4.3-7-8.9v-6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+  faith:      '<path d="M15.5 3.4a8.8 8.8 0 1 0 0 17.2 7 7 0 0 1 0-17.2z"/><path d="M18.5 8.5h3M20 7v3"/>',
+  custom:     '<path d="M12 3.5v4.2M12 16.3v4.2M4.5 12h4.2M15.3 12h4.2M7 7l2.6 2.6M14.4 14.4 17 17M17 7l-2.6 2.6M9.6 14.4 7 17"/>',
+  rest:       '<path d="M3 18v-8M3 13h18v5M7 13V9.5h4.5V13"/>',
+  gamepad:    '<rect x="2.5" y="8" width="19" height="9" rx="4.5"/><path d="M7 12.5h3M8.5 11v3M16 11.8h.01M18 13.4h.01"/>',
+  movie:      '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9.5h18M8 4.5v5M16 4.5v5"/>',
+  book:       '<path d="M5 4h6a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H5z"/><path d="M19 4h-2.5A2.5 2.5 0 0 0 14 6.5"/>',
+  meal:       '<path d="M6 3.5v8a3 3 0 0 0 6 0v-8M9 11.5V21M17 3.5c-2 2-2 5 0 7V21"/>',
+  gift:       '<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 13h18M12 9v11M8.2 9a2.4 2.4 0 1 1 3.8-2.9A2.4 2.4 0 1 1 15.8 9"/>',
+  ring:       '<circle cx="12" cy="14.5" r="5.5"/><path d="M9 7.5 12 4l3 3.5"/>',
+  armor:      '<path d="M12 3.2l7 2.9v6c0 4.6-3 7.6-7 8.9-4-1.3-7-4.3-7-8.9v-6z"/><path d="M12 8v6"/>',
+  compass:    '<circle cx="12" cy="12" r="9"/><path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z"/>',
+  star:       '<path d="M12 3.4l2.7 5.6 6.2.9-4.5 4.4 1.1 6.1L12 17.5l-5.5 2.9 1.1-6.1L3.1 9.9l6.2-.9z"/>',
+  trophy:     '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.5H5v1.8A3 3 0 0 0 8 10.3M16 5.5h3v1.8a3 3 0 0 1-3 3M12 13v4M8.5 20h7"/>',
+  flame:      '<path d="M12 3s5 4.2 5 9a5 5 0 0 1-10 0c0-2 1-3.2 2-4.2 0 2 1 3.2 2 3.2 1-3 1-5.6 1-8z"/>',
+  bolt:       '<path d="M13.5 2.5 5.5 14h6l-1 7.5 8-12h-6z"/>',
+  door:       '<path d="M4 21V6l8-3v18M12 21h8V6l-8-3M8.2 12h.01"/>',
+  skull:      '<path d="M12 3.2a8 8 0 0 0-5 14.2V21h10v-3.6a8 8 0 0 0-5-14.2z"/><path d="M9.6 11.4h.01M14.4 11.4h.01M10.5 15h3"/>',
+  moon:       '<path d="M15.5 3.4a8.8 8.8 0 1 0 0 17.2 7 7 0 0 1 0-17.2z"/>',
+  flask:      '<path d="M9.5 3h5M10.5 3v5.2L5.6 17a2 2 0 0 0 1.8 3h9.2a2 2 0 0 0 1.8-3l-4.9-8.8V3"/>',
+  check:      '<path d="M4.5 12.5 9.5 18 20 6.5"/>',
+  hourglass:  '<path d="M7 3h10M7 21h10M8 3v4l4 4 4-4V3M8 21v-4l4-4 4 4v4"/>',
+  money:      '<circle cx="12" cy="12" r="9"/><path d="M12 6.8v10.4M9.4 9.6h5.2M9.4 14.4h5.2"/>',
+  lock:       '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  target:     '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/>',
+  link:       '<path d="M9.5 14.5 14.5 9.5"/><path d="M8 11 6 13a3.5 3.5 0 0 0 5 5l2-2M16 13l2-2a3.5 3.5 0 0 0-5-5l-2 2"/>',
+  brain:      '<path d="M12 5.5a3 3 0 0 0-6 0 3 3 0 0 0-1.5 5.4A3 3 0 0 0 6 16.5a3 3 0 0 0 6 .5z"/><path d="M12 5.5a3 3 0 0 1 6 0 3 3 0 0 1 1.5 5.4A3 3 0 0 1 18 16.5a3 3 0 0 1-6 .5z"/>',
+  clock:      '<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3.2 2"/>'
+};
+function ic(name, cls) {
+  const path = ICONS[name] || ICONS.star;
+  return '<svg class="ico-svg-i ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
+}
+
+/* ------------------------------ catalog ------------------------------ */
+const DIFFS = {
+  easy:      { ar: 'سهل',    xp: 20,  gold: 10 },
+  normal:    { ar: 'عادي',   xp: 40,  gold: 20 },
+  hard:      { ar: 'صعب',    xp: 70,  gold: 40 },
+  extreme:   { ar: 'خطر',    xp: 110, gold: 70 },
+  legendary: { ar: 'أسطوري', xp: 180, gold: 120 }
+};
+const TYPES = {
+  daily:     { ar: 'يومية',   mult: 1.0 },
+  weekly:    { ar: 'أسبوعية', mult: 1.6 },
+  monthly:   { ar: 'شهرية',   mult: 2.2 },
+  main:      { ar: 'رئيسية',  mult: 3.0 },
+  side:      { ar: 'جانبية',  mult: 1.2 },
+  emergency: { ar: 'طارئة',   mult: 1.8 },
+  special:   { ar: 'خاصة',    mult: 2.0 },
+  random:    { ar: 'عشوائية', mult: 0.9 },
+  custom:    { ar: 'مخصصة',   mult: 1.0 }
+};
+const CATS = {
+  training:   { ar: 'تدريب',    ico: 'training' },
+  health:     { ar: 'صحة',      ico: 'health' },
+  study:      { ar: 'دراسة',    ico: 'study' },
+  english:    { ar: 'إنجليزي',  ico: 'english' },
+  reading:    { ar: 'قراءة',    ico: 'reading' },
+  business:   { ar: 'شغل',      ico: 'business' },
+  discipline: { ar: 'انضباط',   ico: 'discipline' },
+  faith:      { ar: 'إيمان',    ico: 'faith' },
+  custom:     { ar: 'مخصص',     ico: 'custom' }
+};
+const ATTRS = [
+  { k: 'STR',  ar: 'القوة' },
+  { k: 'AGI',  ar: 'الرشاقة' },
+  { k: 'VIT',  ar: 'الحيوية' },
+  { k: 'INT',  ar: 'الذكاء' },
+  { k: 'PER',  ar: 'الإدراك' },
+  { k: 'DISC', ar: 'الانضباط' },
+  { k: 'WIL',  ar: 'الإرادة' }
+];
+const RANKS = ['E', 'D', 'C', 'B', 'A', 'S', 'NATIONAL'];
+const RANK_REQ = {
+  E:        { level: 1,  quests: 0,   dungeons: 0,  bosses: 0 },
+  D:        { level: 5,  quests: 12,  dungeons: 0,  bosses: 0 },
+  C:        { level: 10, quests: 35,  dungeons: 1,  bosses: 0 },
+  B:        { level: 17, quests: 70,  dungeons: 3,  bosses: 1 },
+  A:        { level: 26, quests: 130, dungeons: 6,  bosses: 3 },
+  S:        { level: 38, quests: 220, dungeons: 10, bosses: 5 },
+  NATIONAL: { level: 50, quests: 350, dungeons: 15, bosses: 9 }
+};
+
+const DAILY_POOL = [
+  { cat: 'training',   name: 'تمرين الحديد',        desc: 'حصة تمرين كاملة في الجيم. سجّل التمرين اللي عملته.',        diff: 'hard' },
+  { cat: 'training',   name: 'كارديو ٢٠ دقيقة',      desc: 'مشي أو جري أو أي كارديو متواصل ٢٠ دقيقة.',                  diff: 'normal' },
+  { cat: 'training',   name: 'تمدد ١٠ دقايق',        desc: 'تمدد وإطالة بعد التمرين أو قبل النوم.',                     diff: 'easy' },
+  { cat: 'health',     name: '٧ أكواب ماء',          desc: 'اشرب ٣.٥ لتر على مدار اليوم. اضغط + مع كل كوب.',           diff: 'normal', prog: [0, 7] },
+  { cat: 'health',     name: 'نوم قبل ١٢',           desc: 'اقفل الموبايل وانام قبل منتصف الليل.',                      diff: 'hard' },
+  { cat: 'health',     name: 'ستومك فاكيوم',         desc: 'تمرين التنفس البطني. ٣ جلسات.',                            diff: 'easy', prog: [0, 3] },
+  { cat: 'study',      name: 'مذاكرة ٤٥ دقيقة',      desc: 'بلوك مذاكرة مركز بدون موبايل.',                            diff: 'hard' },
+  { cat: 'english',    name: 'إنجليزي ٢٠ دقيقة',     desc: 'كلمات جديدة أو استماع أو محادثة.',                          diff: 'normal' },
+  { cat: 'reading',    name: 'اقرأ ٥ صفحات',         desc: 'كتاب حقيقي، ورق أو PDF.',                                  diff: 'normal', prog: [0, 5] },
+  { cat: 'business',   name: 'جلسة كليبنج ٦٠ دقيقة', desc: 'مونتاج أو بحث عن كامبينات. شغل فعلي مش تفكير.',            diff: 'hard' },
+  { cat: 'discipline', name: 'بلوك ٣٠ دقيقة بدون سوشيال', desc: 'نص ساعة كاملة من غير فيدز ولا ريلز.',                 diff: 'normal' },
+  { cat: 'discipline', name: 'رتب مكانك',            desc: '٥ دقايق ترتيب للمكتب أو الأوضة.',                          diff: 'easy' },
+  { cat: 'faith',      name: 'ورد القرآن',           desc: 'صفحتين قرآن على الأقل.',                                   diff: 'normal', prog: [0, 2] },
+  { cat: 'faith',      name: 'أذكار الصباح والمساء', desc: 'الورد كامل في وقته.',                                       diff: 'easy' }
+];
+const WEEKLY_POOL = [
+  { cat: 'business', name: 'سلّم كليب واحد', desc: 'كليب كامل جاهز للنشر على قناتك.', diff: 'hard' },
+  { cat: 'study',    name: 'أنجز أسبوع مذاكرة', desc: '٥ أيام مذاكرة على الأقل هذا الأسبوع.', diff: 'hard' },
+  { cat: 'training', name: '٤ تمارين في الأسبوع', desc: 'التزم بأربع حصص تمرين.', diff: 'hard' }
+];
+const RANDOM_POOL = [
+  { cat: 'discipline', name: 'اقفل الموبايل ١٠ دقايق', desc: 'دلوقتي، فوراً، من غير تفكير.', diff: 'easy' },
+  { cat: 'health',     name: 'اشرب كوب ماء',          desc: 'قم دلوقتي واشرب ماء.', diff: 'easy' },
+  { cat: 'training',   name: '٢٠ عدة ضغط',            desc: 'على الأرض حالاً.', diff: 'normal' },
+  { cat: 'reading',    name: 'اقرأ صفحة واحدة',       desc: 'صفحة واحدة بس. ابدأ.', diff: 'easy' },
+  { cat: 'discipline', name: 'رتّب ٥ حاجات',          desc: '٥ حاجات مبعثرة ترجع مكانها.', diff: 'easy' },
+  { cat: 'english',    name: '٥ كلمات إنجليزي',       desc: 'اكتب ٥ كلمات جديدة ومعناها.', diff: 'normal' }
+];
+const EMERGENCY_POOL = [
+  { cat: 'discipline', name: 'مهمة طارئة: اكسر التسويف', desc: 'أول خطوة صغيرة في المهمة اللي بتهرب منها. ١٥ دقيقة بس.', diff: 'hard' },
+  { cat: 'business',   name: 'مهمة طارئة: حرّك الشغل',   desc: 'ابعت رسالة واحدة أو قدّم حاجة واحدة للعميل.', diff: 'hard' }
+];
+
+const SHOP = [
+  { id: 'rest',     name: 'توكين راحة',      desc: 'يتحوّل لحماية من عقوبة واحدة. يُستخدم من منطقة العقاب.', ico: 'rest', price: 120, rarity: 'rare',      kind: 'consumable' },
+  { id: 'gaming',   name: 'ساعة جيمنج',      desc: 'مكافأة وقت لعب حقيقي.',                                 ico: 'gamepad', price: 100, rarity: 'common',    kind: 'reward' },
+  { id: 'movie',    name: 'ليلة فيلم',       desc: 'فيلم كامل من غير ذنب.',                                  ico: 'movie', price: 150, rarity: 'uncommon',  kind: 'reward' },
+  { id: 'book',     name: 'كتاب جديد',       desc: 'كتاب من قائمتك.',                                        ico: 'book', price: 200, rarity: 'rare',      kind: 'reward' },
+  { id: 'meal',     name: 'وجبة مفضلة',      desc: 'أكلة بتحبها، بحساب.',                                    ico: 'meal', price: 180, rarity: 'uncommon',  kind: 'reward' },
+  { id: 'custom',   name: 'مكافأة مخصصة',    desc: 'انت اللي تحددها وقت الشراء.',                            ico: 'gift', price: 250, rarity: 'epic',      kind: 'reward' },
+  { id: 'ring',     name: 'خاتم التركيز',    desc: 'معدات: +٧٪ XP على كل المهام وهو متفعّل.',                ico: 'ring', price: 450, rarity: 'epic',      kind: 'equipment', effect: { xp: 0.07 } },
+  { id: 'armor',    name: 'درع الانضباط',    desc: 'معدات: يقلل خسارة XP من العقوبة ٢٠٪.',                   ico: 'armor', price: 600, rarity: 'legendary', kind: 'equipment', effect: { penalty: 0.2 } },
+  { id: 'compass',  name: 'بوصلة الوقت',     desc: 'معدات: +١٠٪ ذهب من كل مهمة.',                            ico: 'compass', price: 520, rarity: 'rare',      kind: 'equipment', effect: { gold: 0.10 } }
+];
+
+const SKILLS = [
+  { id: 'disc',    name: 'DISCIPLINE MASTERY', ar: 'إتقان الانضباط', ico: 'discipline', max: 5, desc: '+٤٪ XP على المهام اليومية لكل مستوى.', req: null },
+  { id: 'focus',   name: 'FOCUS MODE',         ar: 'وضع التركيز',    ico: 'target', max: 5, desc: 'يفتح مؤقت التركيز الحقيقي في الرئيسية. كل مستوى يزود XP الجلسة.', req: null },
+  { id: 'consist', name: 'CONSISTENCY',        ar: 'الثبات',         ico: 'link', max: 5, desc: 'درع سلسلة: مستوى ١ = حماية واحدة في الأسبوع، ومستوى ٣ = اتنين.', req: null },
+  { id: 'learn',   name: 'LEARNING MASTERY',   ar: 'إتقان التعلم',   ico: 'study', max: 5, desc: '+٦٪ XP على مهام الدراسة والإنجليزي لكل مستوى.', req: null },
+  { id: 'train',   name: 'TRAINING MASTERY',   ar: 'إتقان التدريب',  ico: 'training', max: 5, desc: '+٦٪ XP على مهام التدريب لكل مستوى.', req: null },
+  { id: 'time',    name: 'TIME MANAGEMENT',    ar: 'إدارة الوقت',    ico: 'clock', max: 5, desc: 'يفتح تذكيرات المواعيد النهائية قبل ما تفوتك.', req: 'focus' },
+  { id: 'mind',    name: 'MENTAL RESILIENCE',  ar: 'الصلابة الذهنية',ico: 'brain', max: 5, desc: 'يقلل خسارة XP من العقوبة ١٢٪ لكل مستوى.', req: 'consist' },
+  { id: 'prod',    name: 'PRODUCTIVITY MASTERY', ar: 'إتقان الإنتاجية', ico: 'bolt', max: 5, desc: '+٥٪ ذهب على كل المهام لكل مستوى.', req: 'learn' }
+];
+
+const ACHS = [
+  { id: 'first',   name: 'أول خطوة',            desc: 'أكملت أول مهمة',                    ico: 'star', cond: s => s.player.questsDone >= 1 },
+  { id: 'q10',     name: 'مبتدئ حقيقي',          desc: '١٠ مهام مكتملة',                    ico: 'check', cond: s => s.player.questsDone >= 10 },
+  { id: 'q50',     name: 'مشروع جد',            desc: '٥٠ مهمة مكتملة',                    ico: 'bolt', cond: s => s.player.questsDone >= 50 },
+  { id: 'q200',    name: 'آلة إنجاز',           desc: '٢٠٠ مهمة مكتملة',                   ico: 'trophy', cond: s => s.player.questsDone >= 200 },
+  { id: 'streak3', name: '٣ أيام متواصلة',      desc: 'سلسلة ٣ أيام',                       ico: 'flame', cond: s => s.player.bestStreak >= 3 },
+  { id: 'streak7', name: 'أسبوع كامل',          desc: 'سلسلة ٧ أيام',                       ico: 'flame', cond: s => s.player.bestStreak >= 7 },
+  { id: 'streak30',name: 'شهر بلا انقطاع',      desc: 'سلسلة ٣٠ يوم',                       ico: 'flame', cond: s => s.player.bestStreak >= 30 },
+  { id: 'lv5',     name: 'المستوى ٥',           desc: 'وصلت للمستوى ٥',                     ico: 'bolt', cond: s => s.player.level >= 5 },
+  { id: 'lv10',    name: 'المستوى ١٠',          desc: 'وصلت للمستوى ١٠',                    ico: 'bolt', cond: s => s.player.level >= 10 },
+  { id: 'lv25',    name: 'المستوى ٢٥',          desc: 'وصلت للمستوى ٢٥',                    ico: 'bolt', cond: s => s.player.level >= 25 },
+  { id: 'rankd',   name: 'D-RANK',             desc: 'رتبة D',                             ico: 'trophy', cond: s => RANKS.indexOf(s.player.rank) >= 1 },
+  { id: 'rankc',   name: 'C-RANK',             desc: 'رتبة C',                             ico: 'trophy', cond: s => RANKS.indexOf(s.player.rank) >= 2 },
+  { id: 'rankb',   name: 'B-RANK',             desc: 'رتبة B',                             ico: 'trophy', cond: s => RANKS.indexOf(s.player.rank) >= 3 },
+  { id: 'ranka',   name: 'A-RANK',             desc: 'رتبة A',                             ico: 'trophy', cond: s => RANKS.indexOf(s.player.rank) >= 4 },
+  { id: 'ranks',   name: 'S-RANK',             desc: 'رتبة S',                             ico: 'trophy', cond: s => RANKS.indexOf(s.player.rank) >= 5 },
+  { id: 'gold500', name: 'أول ٥٠٠ ذهب',        desc: 'جمعت ٥٠٠ ذهب',                       ico: 'money', cond: s => s.stats.goldEarned >= 500 },
+  { id: 'dun1',    name: 'أول دنجن',           desc: 'خلصت دنجن كامل',                     ico: 'door', cond: s => s.player.dungeons >= 1 },
+  { id: 'boss1',   name: 'أول زعيم',           desc: 'هزمت زعيم',                          ico: 'skull', cond: s => s.player.bossWins >= 1 },
+  { id: 'shad1',   name: 'أول ظل',             desc: 'ضميت أول ظل للجيش',                  ico: 'moon', cond: s => Object.keys(s.shadows).length >= 1 },
+  { id: 'study10', name: 'عقل مشتعل',          desc: '١٠ مهام دراسة',                      ico: 'flask', cond: s => (s.stats.byCat.study || 0) >= 10 },
+  { id: 'train10', name: 'جسم حديدي',          desc: '١٠ مهام تدريب',                      ico: 'training', cond: s => (s.stats.byCat.training || 0) >= 10 },
+  { id: 'perfect', name: 'يوم كامل',           desc: 'أكملت كل مهام اليوم اليومية',        ico: 'check', cond: s => s.day.perfectDay === true },
+  { id: 'focus5',  name: '٥ جلسات تركيز',      desc: '٥ جلسات مؤقت تركيز',                 ico: 'hourglass', cond: s => (s.stats.focusSessions || 0) >= 5 }
+];
+
+const SHADOWS = [
+  { id: 'vesper', name: 'VESPER', ar: 'فيسبر',  cat: 'الانضباط', rarity: 'epic',      hue: '#35e6ff', desc: 'وُلد من أول سلسلة أيام متواصلة.',  need: s => s.player.bestStreak >= 3 },
+  { id: 'korvus', name: 'KORVUS', ar: 'كورفوس', cat: 'القوة',    rarity: 'rare',      hue: '#ff9f43', desc: 'بيطلع لما جسمك يبقى حديد.',        need: s => (s.stats.byCat.training || 0) >= 10 },
+  { id: 'sable',  name: 'SABLE',  ar: 'سيبل',   cat: 'الثبات',   rarity: 'uncommon',  hue: '#8b5cf6', desc: 'بيثبت مع كل مهمة تخلصها.',         need: s => s.player.questsDone >= 20 },
+  { id: 'orion',  name: 'ORION',  ar: 'أوريون', cat: 'العقل',    rarity: 'rare',      hue: '#2f7bff', desc: 'بيصحى مع كل ساعة مذاكرة.',         need: s => (s.stats.byCat.study || 0) >= 10 },
+  { id: 'nyx',    name: 'NYX',    ar: 'نيكس',   cat: 'التقدم',   rarity: 'epic',      hue: '#c3aaff', desc: 'بيرافقك لما تعبر المستوى ١٠.',      need: s => s.player.level >= 10 },
+  { id: 'titan',  name: 'TITAN',  ar: 'تايتن',  cat: 'الصمود',   rarity: 'legendary', hue: '#ff4d6d', desc: 'بيظهر لما تخلص أول دنجن كامل.',     need: s => s.player.dungeons >= 1 },
+  { id: 'aurum',  name: 'AURUM',  ar: 'أوروم',  cat: 'الثروة',   rarity: 'mythic',    hue: '#ffc857', desc: 'بيلمع لما تجمع ٥٠٠ ذهب.',           need: s => s.stats.goldEarned >= 500 }
+];
+
+const TITLES = [
+  { id: 'مبتدئ',        desc: 'البداية',              effect: 'none',   need: s => true },
+  { id: 'اللاعب',       desc: 'مستوى ٥+',             effect: 'cyan',   need: s => s.player.level >= 5 },
+  { id: 'صائد الظلال',  desc: 'ظل واحد على الأقل',    effect: 'violet', need: s => Object.keys(s.shadows).length >= 1 },
+  { id: 'سيد الانضباط', desc: 'سلسلة ٧ أيام',         effect: 'blue',   need: s => s.player.bestStreak >= 7 },
+  { id: 'كاسر الحدود',  desc: 'رتبة B+',              effect: 'gold',   need: s => RANKS.indexOf(s.player.rank) >= 3 },
+  { id: 'الوحش',        desc: '١٠٠ مهمة مكتملة',      effect: 'red',    need: s => s.player.questsDone >= 100 },
+  { id: 'الملك',        desc: 'رتبة S',               effect: 'royal',  need: s => RANKS.indexOf(s.player.rank) >= 5 }
+];
+
+const BOSS_DEFS = [
+  { id: 'procrast', name: 'شيطان التسويف', en: 'PROCRASTINATION DEMON', rank: 'D', hpPer: 100,
+    objs: ['افتح المهمة اللي بتهرب منها واشتغل ١٠ دقايق', 'اكتب خطوتك الجاية على ورقة', 'اقفل السوشيال ساعتين متواصلين', 'خلّص أصغر جزء من المهمة', 'ابدأ المهمة الكبيرة قبل الساعة ٦ مساءً'],
+    reward: { xp: 220, gold: 140 } },
+  { id: 'distract', name: 'ملك التشتت', en: 'DISTRACTION KING', rank: 'C', hpPer: 100,
+    objs: ['يوم كامل من غير ريلز قبل الضهر', 'موبايل في أوضة تانية ٣ ساعات', 'بلوكين تركيز ٢٥ دقيقة', 'اقفل كل الإشعارات ماعدا المكالمات', 'اقرأ ٢٠ صفحة متواصلة', 'اكتب يومك قبل النوم'],
+    reward: { xp: 300, gold: 190 } },
+  { id: 'exam', name: 'الامتحان النهائي', en: 'THE FINAL EXAMINATION', rank: 'B', hpPer: 120,
+    objs: ['غطّي أول فصل كامل', 'حل ٢٠ سؤال', 'مراجعة سريعة قبل النوم', 'جلسة ٩٠ دقيقة مركزة', 'امتحن نفسك من غير كتاب', 'راجع الأخطاء'],
+    reward: { xp: 420, gold: 260 } },
+  { id: 'builder', name: 'باني المشروع', en: 'THE BUSINESS BUILDER', rank: 'A', hpPer: 120,
+    objs: ['حدد عرضك في جملة واحدة', 'جهّز بورتفوليو ٣ أعمال', 'كلم ٥ عملاء محتملين', 'ابعت أول عرض سعر', 'سلّم أول شغل', 'اطلب شهادة/تقييم'],
+    reward: { xp: 600, gold: 380 } },
+  { id: 'weakness', name: 'كاسر الضعف', en: 'THE WEAKNESS BREAKER', rank: 'S', hpPer: 150,
+    objs: ['٣٠ يوم انضباط متواصل', 'صفر تسويف لمدة أسبوع', 'تمرين ٤ مرات في الأسبوع لشهر', '١٠ ساعات مذاكرة في الأسبوع', 'قفل العادة القديمة ٢١ يوم', 'سلسلة ١٤ يوم', 'راجع تقدمك واكتب اللي اتغير', 'خطة الـ٣٠ يوم الجاية'],
+    reward: { xp: 900, gold: 600 } }
+];
+
+const DUNGEON_DEFS = {
+  physical: { ar: 'دنجن جسدي', ico: 'training', pool: ['٥٠ عدة ضغط', '٤٠ عدة سكوات', '٢ كم جري', 'تمرين كامل في الجيم', '١٠ دقايق بلانك', '١٠٠ عدة حبل'] },
+  knowledge: { ar: 'دنجن معرفة', ico: 'study', pool: ['فصل كامل مذاكرة', '٢٠ سؤال محلول', 'ملخص صفحة واحدة', 'شرح الدرس بصوت عالي', 'مراجعة سريعة', 'اختبار ذاتي'] },
+  discipline: { ar: 'دنجن انضباط', ico: 'discipline', pool: ['٣ ساعات بدون موبايل', 'صحيان قبل ٧', 'يوم بدون سكر', 'بلوكين تركيز', 'ترتيب كامل للمكتب', 'ممنوع التسويف ٦ ساعات'] },
+  business: { ar: 'دنجن شغل', ico: 'business', pool: ['كليب كامل جاهز', '٣ رسائل لعملاء', 'تجهيز بورتفوليو', 'مراجعة أسعار', 'خطة أسبوع', 'تحليل منافس'] },
+  endurance: { ar: 'دنجن تحمل', ico: 'flame', pool: ['٤٥ دقيقة تمرين متواصل', '٥ كم مشي', 'صيام عن السوشيال يوم', 'جلسة ٩٠ دقيقة', 'تحدي ١٠٠ عدة', 'يوم كامل بلا شكوى'] },
+  special: { ar: 'دنجن خاص', ico: 'star', pool: ['مهمة من اختيارك ١', 'مهمة من اختيارك ٢', 'مهمة من اختيارك ٣', 'تحدي شخصي', 'مهمة صعبة مؤجلة'] }
+};
+const DUNGEON_RANKS = {
+  E: { level: 1,  mins: 90,   missions: 3, reward: { xp: 120, gold: 70 } },
+  D: { level: 5,  mins: 180,  missions: 4, reward: { xp: 200, gold: 120 } },
+  C: { level: 10, mins: 480,  missions: 4, reward: { xp: 320, gold: 190 } },
+  B: { level: 17, mins: 1440, missions: 5, reward: { xp: 480, gold: 300 } },
+  A: { level: 26, mins: 2880, missions: 5, reward: { xp: 700, gold: 450 } },
+  S: { level: 38, mins: 4320, missions: 6, reward: { xp: 1000, gold: 700 } }
+};
+
+const PENALTY_LEVELS = {
+  light:  { ar: 'خفيف', xp: 10, gold: 5,  streak: false },
+  normal: { ar: 'عادي', xp: 25, gold: 15, streak: false },
+  hard:   { ar: 'صارم', xp: 50, gold: 30, streak: true }
+};
+const CORRECTIVE = [
+  '٥ دقايق ترتيب للمكان اللي حواليك',
+  '١٠ دقايق مشي في الهوا الطلق',
+  'اكتب في ٣ سطور: إيه اللي منعك، وإيه أول خطوة بكرة',
+  'اشرب كوب ماء واعمل ١٠ أنفاس عميقة',
+  'افتح المهمة اللي فشلت فيها واشتغل ٥ دقايق بس',
+  'اقفل الموبايل ١٥ دقيقة كاملة'
+];
+
+/* ============================== state ============================== */
+let S = null;
+
+function freshState() {
+  return {
+    v: 1,
+    createdAt: nowISO(),
+    player: {
+      name: 'اللاعب', level: 1, xp: 0, gold: 0, sp: 0, skillPoints: 0, rank: 'E',
+      attrs: { STR: 10, AGI: 10, VIT: 10, INT: 10, PER: 10, DISC: 10, WIL: 10 },
+      titles: ['مبتدئ'], activeTitle: 'مبتدئ',
+      streak: 0, bestStreak: 0, shields: 0,
+      goals: '', schedule: '', diffPref: 'normal',
+      questsDone: 0, questsFailed: 0, bossWins: 0, dungeons: 0
+    },
+    day: { key: '', seq: 0, generated: [], randomCount: 0, lastRandomAt: 0, perfectDay: false, weeklyDone: '' },
+    quests: [], evo: {}, ledger: [], log: [], inv: [],
+    skills: { disc: 0, focus: 0, consist: 0, learn: 0, train: 0, time: 0, mind: 0, prod: 0 },
+    ach: {}, shadows: {}, dungeons: [], bosses: [],
+    settings: {
+      voice: true, volume: 0.7, silent: false,
+      sfx: { quest: true, complete: true, fail: true, level: true, rank: true, ach: true, emergency: true, boss: true, item: true },
+      notify: false, cinematic: true, resetHour: 0, penalty: 'normal', reduced: false, recovery: false
+    },
+    stats: { xpEarned: 0, xpLost: 0, goldEarned: 0, goldSpent: 0, byCat: {}, focusSessions: 0 },
+    penalty: { items: [] },
+    focus: { running: false, endsAt: 0, startedAt: 0, minutes: 25 },
+    introDone: false
+  };
+}
+
+function deepDefaults(target, def) {
+  Object.keys(def).forEach(k => {
+    if (target[k] === undefined) target[k] = JSON.parse(JSON.stringify(def[k]));
+    else if (def[k] && typeof def[k] === 'object' && !Array.isArray(def[k]) && typeof target[k] === 'object') deepDefaults(target[k], def[k]);
+  });
+  return target;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== 'object') return null;
+    return deepDefaults(d, freshState());
+  } catch (e) { console.warn('load failed', e); return null; }
+}
+
+let saveTimer = null;
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(S));
+    syncSystemNotifications();
+  } catch (e) { console.error('save failed', e); }
+}
+function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 120); }
+
+/* ============================== engine ============================== */
+function xpNeed(level) { return Math.round(100 * Math.pow(1.14, level - 1)) + 40 * (level - 1); }
+function xpPct() { return clamp(S.player.xp / xpNeed(S.player.level), 0, 1); }
+
+function ensureEvo(k) {
+  if (!S.evo[k]) S.evo[k] = { xp: 0, gold: 0, done: 0, failed: 0, byCat: {}, focusMin: 0, level: S.player.level };
+  return S.evo[k];
+}
+function evoBump(k, field, n) { const e = ensureEvo(k); e[field] = (e[field] || 0) + n; }
+
+function log(type, text) {
+  S.log.unshift({ t: nowISO(), type, text });
+  if (S.log.length > 220) S.log.length = 220;
+}
+
+function equipBonus() {
+  let xp = 0, gold = 0, pen = 0;
+  S.inv.filter(i => i.equipped).forEach(i => {
+    const def = SHOP.find(x => x.id === i.id);
+    if (def && def.effect) { xp += def.effect.xp || 0; gold += def.effect.gold || 0; pen += def.effect.penalty || 0; }
+  });
+  return { xp, gold, pen };
+}
+
+function questReward(q) {
+  const d = DIFFS[q.diff] || DIFFS.normal, t = TYPES[q.type] || TYPES.custom;
+  let xp = d.xp * t.mult, gold = d.gold * t.mult;
+  const sk = S.skills, eb = equipBonus();
+  if (q.type === 'daily') xp *= 1 + (sk.disc || 0) * 0.04;
+  if (q.cat === 'study' || q.cat === 'english') xp *= 1 + (sk.learn || 0) * 0.06;
+  if (q.cat === 'training') xp *= 1 + (sk.train || 0) * 0.06;
+  gold *= 1 + (sk.prod || 0) * 0.05;
+  xp *= 1 + eb.xp; gold *= 1 + eb.gold;
+  xp *= 1 + clamp((S.player.attrs.DISC - 10) * 0.005, 0, 0.2);
+  return { xp: Math.round(xp), gold: Math.round(gold) };
+}
+
+function addXP(n, reason, ref) {
+  if (!n) return 0;
+  if (ref && S.ledger.some(l => l.ref === ref && l.kind === 'xp')) return 0;
+  const p = S.player;
+  p.xp += n;
+  if (n > 0) S.stats.xpEarned += n; else S.stats.xpLost += -n;
+  let levels = 0;
+  while (p.xp >= xpNeed(p.level)) { p.xp -= xpNeed(p.level); p.level++; p.sp += 3; p.skillPoints += 1; levels++; }
+  while (p.xp < 0 && p.level > 1) { p.level--; p.xp += xpNeed(p.level); }
+  if (p.xp < 0) p.xp = 0;
+  S.ledger.unshift({ t: nowISO(), kind: 'xp', d: n, reason: reason || '', ref: ref || '' });
+  if (S.ledger.length > 400) S.ledger.length = 400;
+  const e = ensureEvo(todayKey()); e.xp += n; e.level = p.level;
+  if (levels) onLevelUp(levels);
+  return levels;
+}
+
+function addGold(n, reason, ref) {
+  if (!n) return;
+  if (ref && S.ledger.some(l => l.ref === ref && l.kind === 'gold')) return;
+  S.player.gold = Math.max(0, S.player.gold + n);
+  if (n > 0) S.stats.goldEarned += n; else S.stats.goldSpent += -n;
+  S.ledger.unshift({ t: nowISO(), kind: 'gold', d: n, reason: reason || '', ref: ref || '' });
+  if (S.ledger.length > 400) S.ledger.length = 400;
+  ensureEvo(todayKey()).gold += n;
+}
+
+function onLevelUp(levels) {
+  const p = S.player;
+  log('level', 'المستوى ' + p.level + ' — نقاط إحصاء +' + (3 * levels));
+  SFX.play('level');
+  voice('ارتفع مستواك. المستوى ' + p.level);
+  notify('LEVEL UP', 'وصلت للمستوى ' + p.level + ' — ' + (3 * levels) + ' نقاط إحصاء', { kind: 'xp', sfx: false });
+  checkRank();
+  checkAch();
+  checkShadows();
+}
+
+function checkRank() {
+  const p = S.player;
+  let target = p.rank;
+  RANKS.forEach(r => {
+    const req = RANK_REQ[r];
+    if (p.level >= req.level && p.questsDone >= req.quests && p.dungeons >= req.dungeons && p.bossWins >= req.bosses) {
+      if (RANKS.indexOf(r) > RANKS.indexOf(target)) target = r;
+    }
+  });
+  if (target !== p.rank) {
+    p.rank = target;
+    const bonus = { xp: 150, gold: 100 };
+    log('rank', 'رتبة جديدة: ' + target);
+    SFX.play('rank');
+    voice('رتبة جديدة. ' + target);
+    notify('RANK UP', 'رتبتك بقت ' + target + '-RANK', { kind: 'xp', sfx: false });
+    addGold(bonus.gold, 'مكافأة رتبة ' + target);
+    addXP(bonus.xp, 'مكافأة رتبة ' + target);
+    checkAch();
+    return true;
+  }
+  return false;
+}
+
+function unlockAch(id) {
+  if (S.ach[id]) return false;
+  const def = ACHS.find(a => a.id === id);
+  if (!def) return false;
+  S.ach[id] = { at: nowISO() };
+  addGold(30, 'مكافأة إنجاز: ' + def.name, 'ach:' + def.id);
+  log('ach', 'إنجاز: ' + def.name);
+  SFX.play('ach');
+  voice('إنجاز جديد. ' + def.name);
+  notify('ACHIEVEMENT', def.name + ' — +30 ذهب', { kind: 'ok', sfx: false });
+  return true;
+}
+
+function checkAch() {
+  ACHS.forEach(a => { try { if (!S.ach[a.id] && a.cond(S)) unlockAch(a.id); } catch (e) { } });
+}
+
+function checkShadows() {
+  SHADOWS.forEach(sh => {
+    if (!S.shadows[sh.id]) {
+      try {
+        if (sh.need(S)) {
+          S.shadows[sh.id] = { at: nowISO(), level: 1 };
+          log('shadow', 'ظل جديد انضم: ' + sh.name);
+          SFX.play('item');
+          voice('ظل جديد انضم لجيشك. ' + sh.ar);
+          notify('SHADOW UNLOCKED', sh.name + ' — ' + sh.cat, { kind: 'ok', sfx: false });
+          checkAch();
+        }
+      } catch (e) { }
+    }
+  });
+}
+
+function checkTitles() {
+  TITLES.forEach(t => {
+    if (!S.player.titles.includes(t.id)) {
+      try { if (t.need(S)) { S.player.titles.push(t.id); log('title', 'لقب جديد: ' + t.id); toast('لقب جديد: ' + t.id, 'ok'); } } catch (e) { }
+    }
+  });
+}
+
+/* ------------------------------ quests ------------------------------ */
+function makeQuest(o) {
+  const base = {
+    id: uid('q'), name: '', desc: '', type: 'custom', diff: 'normal', cat: 'custom',
+    prog: { cur: 0, max: 1 }, deadline: null, status: 'active', created: nowISO(),
+    doneAt: null, failAt: null, reminded: false, source: 'user', weekly: false
+  };
+  return Object.assign(base, o);
+}
+function addQuest(o) { const q = makeQuest(o); S.quests.unshift(q); return q; }
+function getQuest(id) { return S.quests.find(q => q.id === id); }
+
+function endOfDayDeadline() {
+  return new Date(nextQuestReset().getTime() - 1).toISOString();
+}
+
+function completeQuest(id) {
+  const q = getQuest(id);
+  if (!q || q.status !== 'active') return false;
+  if (q.prog && q.prog.max > 1 && q.prog.cur < q.prog.max) { toast('لسه فاضل ' + (q.prog.max - q.prog.cur) + ' خطوة', 'warn'); return false; }
+  const r = questReward(q);
+  q.status = 'done'; q.doneAt = nowISO();
+  q.xp = r.xp; q.gold = r.gold;
+  S.player.questsDone++;
+  S.stats.byCat[q.cat] = (S.stats.byCat[q.cat] || 0) + 1;
+  evoBump(todayKey(), 'done', 1);
+  const e = ensureEvo(todayKey()); e.byCat[q.cat] = (e.byCat[q.cat] || 0) + 1;
+  addXP(r.xp, 'إكمال: ' + q.name, 'q:' + q.id);
+  addGold(r.gold, 'إكمال: ' + q.name, 'q:' + q.id);
+  log('quest', 'أكملت: ' + q.name + ' (+' + r.xp + ' XP، +' + r.gold + ' ذهب)');
+  SFX.play('complete');
+  voice('تم إكمال المهمة');
+  toast('+' + r.xp + ' XP  ·  +' + r.gold + ' \u25C8', 'xp');
+  // perfect day
+  const dailies = S.quests.filter(x => x.type === 'daily' && x.dayKey === S.day.key);
+  if (dailies.length && dailies.every(x => x.status !== 'active')) {
+    const allDone = dailies.every(x => x.status === 'done');
+    if (allDone && !S.day.perfectDay) {
+      S.day.perfectDay = true;
+      addXP(50, 'مكافأة يوم كامل');
+      addGold(30, 'مكافأة يوم كامل');
+      toast('PERFECT DAY — كل مهام اليوم خلصت (+50 XP)', 'ok');
+      voice('يوم كامل. كل مهامك خلصت');
+    }
+  }
+  checkAch(); checkShadows(); checkTitles(); checkRank();
+  save(); return true;
+}
+
+function progressQuest(id, delta) {
+  const q = getQuest(id);
+  if (!q || q.status !== 'active') return false;
+  q.prog.cur = clamp(q.prog.cur + delta, 0, q.prog.max);
+  if (q.prog.cur >= q.prog.max) { completeQuest(id); return true; }
+  SFX.play('quest');
+  save(); return true;
+}
+
+function failQuest(id, reason, opts) {
+  const q = getQuest(id);
+  if (!q || q.status !== 'active') return false;
+  q.status = 'failed'; q.failAt = nowISO(); q.failReason = reason || 'فشل';
+  S.player.questsFailed++;
+  evoBump(todayKey(), 'failed', 1);
+  log('fail', 'فشلت: ' + q.name);
+  SFX.play('fail');
+  voice('فشلت المهمة');
+  if (!S.settings.recovery) applyPenalty(q);
+  checkAch(); save();
+  return true;
+}
+
+function applyPenalty(q) {
+  const lvl = PENALTY_LEVELS[S.settings.penalty] || PENALTY_LEVELS.normal;
+  const eb = equipBonus();
+  const red = clamp((S.skills.mind || 0) * 0.12 + eb.pen, 0, 0.8);
+  const xpLoss = Math.round(lvl.xp * (1 - red));
+  const goldLoss = Math.round(lvl.gold * (1 - red));
+  const mission = CORRECTIVE[Math.floor(Math.random() * CORRECTIVE.length)];
+  const item = {
+    id: uid('pen'), questId: q.id, name: q.name, at: nowISO(),
+    xp: xpLoss, gold: goldLoss, streak: lvl.streak,
+    mission, missionDone: false, exempted: false
+  };
+  S.penalty.items.unshift(item);
+  if (S.penalty.items.length > 40) S.penalty.items.length = 40;
+  addXP(-xpLoss, 'عقوبة: ' + q.name, 'pen:' + item.id);
+  addGold(-goldLoss, 'عقوبة: ' + q.name, 'pen:' + item.id);
+  if (lvl.streak && !S.settings.recovery) {
+    if (S.player.shields > 0) { S.player.shields--; toast('درع السلسلة أنقذ سلسلتك', 'ok'); }
+    else S.player.streak = 0;
+  }
+  log('penalty', 'منطقة العقاب: -' + xpLoss + ' XP · -' + goldLoss + ' ذهب');
+  notify('PENALTY ZONE', 'فشلت: ' + q.name + ' · -' + xpLoss + ' XP', { kind: 'err' });
+  return item;
+}
+
+function completePenaltyMission(penId) {
+  const it = S.penalty.items.find(p => p.id === penId);
+  if (!it || it.missionDone) return;
+  it.missionDone = true;
+  addXP(15, 'مهمة تصحيحية');
+  log('penalty', 'أكملت المهمة التصحيحية');
+  toast('مهمة تصحيحية خلصت (+15 XP)', 'ok');
+  SFX.play('complete');
+  save();
+}
+
+function exemptPenalty(penId, reason) {
+  const it = S.penalty.items.find(p => p.id === penId);
+  if (!it || it.exempted) return;
+  it.exempted = true; it.exemptReason = reason || 'عذر';
+  it.missionDone = true;
+  if (!it.refunded) {
+    it.refunded = true;
+    S.stats.xpLost = Math.max(0, S.stats.xpLost - it.xp);
+    S.stats.goldSpent = Math.max(0, S.stats.goldSpent - it.gold);
+    addXP(it.xp, 'استرداد إعفاء: ' + it.name, 'refund:' + it.id);
+    addGold(it.gold, 'استرداد إعفاء: ' + it.name, 'refundg:' + it.id);
+  }
+  const q = getQuest(it.questId);
+  if (q) { q.status = 'exempt'; q.exemptReason = reason; }
+  log('penalty', 'إعفاء: ' + it.name + ' (' + (reason || 'عذر') + ')');
+  toast('إعفاء مسجّل — رجع لك ' + it.xp + ' XP و ' + it.gold + ' ذهب', 'ok');
+  save();
+}
+
+/* --------------------------- generation --------------------------- */
+function genDaily(force) {
+  if (S.settings.recovery && !force) { log('system', 'وضع الاستشفاء مفعّل — مفيش مهام جديدة'); return; }
+  const count = { light: 3, normal: 5, intense: 7 }[S.player.diffPref] || 5;
+  const rnd = seededRand(hashStr(S.day.key + ':' + S.day.seq));
+  const pool = DAILY_POOL.slice();
+  // Fisher-Yates with the day seed: same day, same quests
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+  const picked = pool.slice(0, Math.min(count, pool.length));
+  const dl = endOfDayDeadline();
+  picked.forEach(p => {
+    const q = addQuest({
+      name: p.name, desc: p.desc, type: 'daily', diff: p.diff, cat: p.cat,
+      prog: p.prog ? { cur: p.prog[0], max: p.prog[1] } : { cur: 0, max: 1 },
+      deadline: dl, dayKey: S.day.key, source: 'system'
+    });
+    S.day.generated.push(q.id);
+  });
+  log('system', 'النظام ولّد ' + picked.length + ' مهام لليوم');
+}
+
+function genWeekly() {
+  const wk = weekKey(new Date());
+  if (S.day.weeklyDone === wk) return;
+  if (S.quests.some(q => q.type === 'weekly' && q.status === 'active')) return;
+  const rnd = seededRand(hashStr('wk' + wk));
+  const p = WEEKLY_POOL[Math.floor(rnd() * WEEKLY_POOL.length)];
+  const d = new Date(); d.setDate(d.getDate() + (7 - d.getDay())); d.setHours(23, 59, 0, 0);
+  addQuest({ name: p.name, desc: p.desc, type: 'weekly', diff: p.diff, cat: p.cat, deadline: d.toISOString(), source: 'system' });
+  S.day.weeklyDone = wk;
+}
+function weekKey(d) { const t = new Date(d.getTime()); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() - t.getDay()); return dkey(t); }
+
+function rollRandom() {
+  const now = Date.now();
+  if (now - (S.day.lastRandomAt || 0) < 90 * 60000) {
+    const mins = Math.ceil((90 * 60000 - (now - S.day.lastRandomAt)) / 60000);
+    toast('المهمة العشوائية جاية بعد ' + mins + ' دقيقة', 'warn'); return null;
+  }
+  if ((S.day.randomCount || 0) >= 6) { toast('وصلت حد ٦ مهام عشوائية النهاردة', 'warn'); return null; }
+  const p = RANDOM_POOL[Math.floor(Math.random() * RANDOM_POOL.length)];
+  const q = addQuest({ name: p.name, desc: p.desc, type: 'random', diff: p.diff, cat: p.cat, deadline: new Date(Date.now() + 45 * 60000).toISOString(), source: 'system' });
+  S.day.lastRandomAt = now; S.day.randomCount = (S.day.randomCount || 0) + 1;
+  log('system', 'مهمة عشوائية ظهرت: ' + p.name);
+  SFX.play('quest');
+  notify('QUEST', 'مهمة عشوائية: ' + p.name, { kind: 'xp', sfx: false });
+  save();
+  return q;
+}
+
+function rollEmergency() {
+  const p = EMERGENCY_POOL[Math.floor(Math.random() * EMERGENCY_POOL.length)];
+  const q = addQuest({ name: p.name, desc: p.desc, type: 'emergency', diff: p.diff, cat: p.cat, deadline: new Date(Date.now() + 30 * 60000).toISOString(), source: 'system' });
+  log('system', 'مهمة طارئة: ' + p.name);
+  SFX.play('emergency');
+  voice('مهمة طارئة');
+  notify('EMERGENCY QUEST', p.name, { kind: 'warn', sfx: false });
+  save();
+  return q;
+}
+
+/* --------------------------- day rollover --------------------------- */
+function rollDay() {
+  const k = todayKey();
+  // Never rewind a saved game day when updating from v1 or changing the reset time.
+  if (S.day.key && S.day.key >= k) return false;
+  const first = !S.day.key;
+  if (!first) {
+    const prev = S.day.key;
+    const e = S.evo[prev] || { done: 0 };
+    if ((e.done || 0) > 0) { S.player.streak++; }
+    else if (S.player.shields > 0) { S.player.shields--; log('system', 'درع السلسلة اتحرق — السلسلة فضلت'); }
+    else if (S.player.streak > 0) { log('system', 'السلسلة انكسرت'); S.player.streak = 0; }
+    S.player.bestStreak = Math.max(S.player.bestStreak, S.player.streak);
+    // unfinished dailies from the previous day
+    const stale = S.quests.filter(q => q.status === 'active' && q.type === 'daily' && q.dayKey === prev);
+    stale.slice(0, 3).forEach(q => failQuest(q.id, 'اليوم خلص'));
+    stale.slice(3).forEach(q => { q.status = 'expired'; q.failReason = 'انتهى اليوم'; });
+  }
+  const seq = (S.day.seq || 0) + 1;
+  S.day = { key: k, seq, generated: [], randomCount: 0, lastRandomAt: 0, perfectDay: false, weeklyDone: S.day.weeklyDone || '' };
+  ensureEvo(k);
+  if (S.skills.consist >= 1) S.player.shields = Math.min(2, Math.floor(S.skills.consist / 3) + 1);
+  genDaily();
+  genWeekly();
+  checkBossDeadlines();
+  save();
+  return true;
+}
+
+function checkBossDeadlines() {
+  S.bosses.forEach(b => {
+    if (b.status === 'active' && b.deadline && new Date(b.deadline) < new Date()) {
+      b.status = 'failed';
+      log('boss', 'فات ميعاد الزعيم: ' + b.name);
+    }
+  });
+  S.dungeons.forEach(d => {
+    if (d.status === 'active' && d.endsAt && new Date(d.endsAt) < new Date()) {
+      d.status = 'failed';
+      log('dungeon', 'الدنجن انتهى وقته: ' + d.name);
+    }
+  });
+}
+
+/* --------------------------- focus timer --------------------------- */
+function startFocus(minutes) {
+  if (!S.skills.focus) { toast('افتح مهارة FOCUS MODE الأول', 'warn'); return; }
+  S.focus = { running: true, startedAt: Date.now(), endsAt: Date.now() + minutes * 60000, minutes };
+  log('system', 'جلسة تركيز ' + minutes + ' دقيقة بدأت');
+  SFX.play('quest');
+  voice('وضع التركيز. ' + minutes + ' دقيقة');
+  save();
+}
+function finishFocus() {
+  if (!S.focus.running) return;
+  const mins = S.focus.minutes;
+  S.focus.running = false;
+  S.stats.focusSessions = (S.stats.focusSessions || 0) + 1;
+  const xp = Math.round(mins * (1 + (S.skills.focus || 0) * 0.15));
+  addXP(xp, 'جلسة تركيز ' + mins + ' دقيقة');
+  evoBump(todayKey(), 'focusMin', mins);
+  log('system', 'جلسة تركيز خلصت (' + mins + ' دقيقة، +' + xp + ' XP)');
+  toast('جلسة تركيز خلصت: +' + xp + ' XP', 'xp');
+  SFX.play('complete');
+  voice('خلصت جلسة التركيز');
+  checkAch(); save();
+}
+function focusLeft() {
+  if (!S.focus.running) return 0;
+  return Math.max(0, S.focus.endsAt - Date.now());
+}
+
+/* --------------------------- dungeons & bosses --------------------------- */
+function startDungeon(cat, rank) {
+  const def = DUNGEON_DEFS[cat], rk = DUNGEON_RANKS[rank];
+  if (!def || !rk) return null;
+  if (S.player.level < rk.level) { toast('محتاج مستوى ' + rk.level + ' للدنجن ده', 'warn'); return null; }
+  if (S.dungeons.some(d => d.status === 'active')) { toast('فيه دنجن شغال بالفعل', 'warn'); return null; }
+  const rnd = seededRand(hashStr(cat + rank + Date.now()));
+  const pool = def.pool.slice();
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+  const missions = pool.slice(0, rk.missions).map(m => ({ text: m, done: false }));
+  const bossNames = ['حارس ' + def.ar, 'زعيم ' + def.ar, 'ملك ' + def.ar];
+  const d = {
+    id: uid('dun'), cat, rank, name: def.ar + ' — رتبة ' + rank, ico: def.ico,
+    status: 'active', missions, startedAt: nowISO(), endsAt: new Date(Date.now() + rk.mins * 60000).toISOString(),
+    boss: { name: bossNames[Math.floor(rnd() * bossNames.length)], hp: 100 * missions.length, max: 100 * missions.length, objectives: missions.length },
+    reward: rk.reward
+  };
+  S.dungeons.unshift(d);
+  log('dungeon', 'دخلت دنجن: ' + d.name);
+  SFX.play('emergency');
+  voice('دخلت الدنجن');
+  save();
+  return d;
+}
+
+function dungeonMission(id, idx) {
+  const d = S.dungeons.find(x => x.id === id);
+  if (!d || d.status !== 'active') return;
+  const m = d.missions[idx];
+  if (!m || m.done) return;
+  m.done = true;
+  d.boss.hp = Math.max(0, d.boss.hp - 100);
+  addXP(10, 'مهمة دنجن: ' + m.text);
+  log('dungeon', 'مهمة دنجن خلصت: ' + m.text);
+  SFX.play('quest');
+  if (d.missions.every(x => x.done)) {
+    d.status = 'cleared';
+    d.clearedAt = nowISO();
+    S.player.dungeons++;
+    addXP(d.reward.xp, 'دنجن مكتمل: ' + d.name, 'dun:' + d.id);
+    addGold(d.reward.gold, 'دنجن مكتمل: ' + d.name, 'dun:' + d.id);
+    log('dungeon', 'خلصت الدنجن: ' + d.name);
+    SFX.play('boss');
+    voice('انتهى الدنجن. مبروك');
+    notify('DUNGEON CLEARED', d.name + ' — +' + d.reward.xp + ' XP', { kind: 'ok', sfx: false });
+    checkShadows(); checkAch(); checkRank();
+  }
+  save();
+}
+
+function startBoss(defId) {
+  const def = BOSS_DEFS.find(b => b.id === defId);
+  if (!def) return;
+  if (S.bosses.some(b => b.status === 'active')) { toast('فيه زعيم في مواجهة بالفعل', 'warn'); return; }
+  const b = {
+    id: uid('boss'), defId: def.id, name: def.name, en: def.en, rank: def.rank,
+    objs: def.objs.map(t => ({ text: t, done: false })),
+    hp: def.objs.length * def.hpPer, max: def.objs.length * def.hpPer,
+    reward: def.reward, status: 'active', startedAt: nowISO(),
+    deadline: new Date(Date.now() + 7 * 86400000).toISOString()
+  };
+  S.bosses.unshift(b);
+  log('boss', 'بدأت مواجهة: ' + def.name);
+  SFX.play('emergency');
+  voice('مواجهة الزعيم بدأت');
+  save();
+}
+
+function bossHit(id, idx) {
+  const b = S.bosses.find(x => x.id === id);
+  if (!b || b.status !== 'active') return;
+  const o = b.objs[idx];
+  if (!o || o.done) return;
+  o.done = true;
+  b.hp = Math.max(0, b.hp - b.max / b.objs.length);
+  addXP(15, 'هدف زعيم: ' + o.text);
+  SFX.play('quest');
+  log('boss', 'أصبت الزعيم: ' + o.text);
+  if (b.objs.every(x => x.done)) {
+    b.status = 'defeated'; b.defeatedAt = nowISO();
+    S.player.bossWins++;
+    addXP(b.reward.xp, 'هزيمة زعيم: ' + b.name, 'boss:' + b.id);
+    addGold(b.reward.gold, 'هزيمة زعيم: ' + b.name, 'boss:' + b.id);
+    log('boss', 'هزمت الزعيم: ' + b.name);
+    SFX.play('boss');
+    voice('الزعيم اتغلب');
+    notify('BOSS DEFEATED', b.name + ' — +' + b.reward.xp + ' XP', { kind: 'ok', sfx: false });
+    checkShadows(); checkAch(); checkRank();
+  }
+  save();
+}
+
+/* --------------------------- shop / inventory --------------------------- */
+function buyItem(id, customName) {
+  const def = SHOP.find(x => x.id === id);
+  if (!def) return;
+  if (S.player.gold < def.price) { toast('ذهبك مش كافي', 'warn'); return; }
+  addGold(-def.price, 'شراء: ' + def.name, 'buy:' + uid('b'));
+  const name = id === 'custom' && customName ? customName : def.name;
+  const existing = S.inv.find(i => i.id === id && i.name === name);
+  if (existing) existing.qty++;
+  else S.inv.unshift({ id, name, qty: 1, equipped: false, boughtAt: nowISO() });
+  log('shop', 'اشتريت: ' + name + ' (-' + def.price + ' ذهب)');
+  SFX.play('item');
+  toast('اشتريت ' + name, 'ok');
+  checkAch(); save();
+}
+
+function useItem(invIdx) {
+  const it = S.inv[invIdx];
+  if (!it) return;
+  const def = SHOP.find(x => x.id === it.id);
+  if (!def) return;
+  if (def.kind === 'equipment') {
+    it.equipped = !it.equipped;
+    toast(it.equipped ? 'اتفعّل: ' + it.name : 'اتقفل: ' + it.name, 'ok');
+    SFX.play('item');
+  } else if (def.id === 'rest') {
+    toast('توكين الراحة بيتستخدم من منطقة العقاب', 'warn');
+    return;
+  } else {
+    if (it.qty > 1) it.qty--; else S.inv.splice(invIdx, 1);
+    log('shop', 'استخدمت مكافأة: ' + it.name);
+    toast('اتستخدمت: ' + it.name + ' — استمتع', 'ok');
+    SFX.play('item');
+  }
+  save();
+}
+
+/* --------------------------- notifications --------------------------- */
+let androidNotificationAllowed = null;
+let lastNativeSchedule = '';
+const androidShell = () => location.hostname === 'appassets.androidplatform.net';
+const nativeNotifications = () => androidShell() && typeof window.SystemAndroid?.postMessage === 'function';
+function sendNative(obj) { if (nativeNotifications()) window.SystemAndroid.postMessage(JSON.stringify(obj)); }
+function syncSystemNotifications() {
+  if (!nativeNotifications()) return;
+  // Read the same persisted record v1 already uses. Do not migrate or clear it.
+  const state = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+  if (!state || typeof state.settings?.notify !== 'boolean' || !Number.isInteger(state.settings.resetHour)) return;
+  const deadlines = (Array.isArray(state.quests) ? state.quests : [])
+    .filter(q => q.status === 'active' && q.deadline).map(q => Date.parse(q.deadline))
+    .filter(d => Number.isFinite(d) && d > Date.now()).sort((a,b) => a-b).slice(0, 300);
+  const schedule = {enabled: state.settings.notify && !!state.introDone, resetHour: state.settings.resetHour,
+    recovery: !!state.settings.recovery, sound: !state.settings.silent && !!state.settings.sfx?.quest, deadlines};
+  const version = JSON.stringify(schedule);
+  if (version !== lastNativeSchedule) { sendNative({type: 'sync', schedule}); lastNativeSchedule = version; }
+}
+window.systemNotificationPermission = function (allowed) {
+  androidNotificationAllowed = allowed;
+  lastNativeSchedule = '';
+  if (!S) return;
+  syncSystemNotifications();
+  if (CUR === 'settings') render();
+};
+function canNotify() {
+  if (androidShell()) return androidNotificationAllowed === true;
+  return ('Notification' in window) && Notification.permission === 'granted';
+}
+async function askNotify() {
+  if (androidShell()) {
+    if (!nativeNotifications()) { toast('حدّث Android System WebView لتفعيل الإشعارات', 'warn'); return false; }
+    if (S.settings.notify) { S.settings.notify = false; save(); toast('إشعارات النظام اتقفلت', 'ok'); return false; }
+    S.settings.notify = true;
+    save();
+    if (!canNotify()) sendNative({type: 'permission'});
+    return true;
+  }
+  if (!('Notification' in window)) { toast('المتصفح ده مش بيدعم الإشعارات', 'warn'); return false; }
+  try {
+    const p = await Notification.requestPermission();
+    S.settings.notify = (p === 'granted');
+    save();
+    toast(p === 'granted' ? 'الإشعارات اتفعّلت' : 'الإشعارات مرفوضة من المتصفح', p === 'granted' ? 'ok' : 'warn');
+    return p === 'granted';
+  } catch (e) { return false; }
+}
+
+function notify(title, body, opts) {
+  opts = opts || {};
+  log('notify', title + (body ? ' — ' + body : ''));
+  if (!S.settings.silent) toast(title + (body ? ' · ' + body : ''), opts.kind || 'xp');
+  if (opts.sfx !== false) SFX.play(opts.sfxName || 'ach');
+  if (!androidShell() && S.settings.notify && canNotify()) {
+    try { new Notification(title, { body: body || '', tag: opts.tag || 'system', icon: 'icon-192.png' }); } catch (e) { }
+  }
+  saveSoon();
+}
+
+/* --------------------------- audio --------------------------- */
+const SFX = {
+  ctx: null,
+  ac() {
+    if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; } }
+    return this.ctx;
+  },
+  tone(freq, dur, type, vol, slideTo, delay) {
+    const ac = this.ac(); if (!ac) return;
+    const t0 = ac.currentTime + (delay || 0);
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  },
+  play(kind) {
+    if (!S || !S.settings || S.settings.silent) return;
+    if (S.settings.sfx && S.settings.sfx[kind] === false) return;
+    const v = (S.settings.volume == null ? 0.7 : S.settings.volume) * 0.35;
+    if (v <= 0.001) return;
+    try {
+      switch (kind) {
+        case 'quest': this.tone(620, .09, 'sine', v, 880); this.tone(880, .1, 'sine', v * .7, 990, .09); break;
+        case 'complete': this.tone(523, .12, 'triangle', v); this.tone(659, .12, 'triangle', v, null, .1); this.tone(784, .18, 'triangle', v, null, .2); break;
+        case 'fail': this.tone(200, .28, 'sawtooth', v * .8, 90); this.tone(140, .34, 'sine', v * .6, 60, .12); break;
+        case 'level': this.tone(523, .1, 'sine', v); this.tone(659, .1, 'sine', v, null, .09); this.tone(784, .1, 'sine', v, null, .18); this.tone(1046, .26, 'sine', v, null, .27); break;
+        case 'rank': this.tone(392, .3, 'triangle', v); this.tone(523, .3, 'triangle', v, null, .1); this.tone(784, .5, 'triangle', v, null, .2); break;
+        case 'ach': this.tone(880, .1, 'sine', v); this.tone(1174, .16, 'sine', v, null, .1); break;
+        case 'emergency': this.tone(740, .16, 'square', v * .5, 500); this.tone(740, .16, 'square', v * .5, 500, .24); break;
+        case 'boss': this.tone(80, .5, 'sawtooth', v, 55); this.tone(160, .35, 'square', v * .4, 240, .1); break;
+        case 'item': this.tone(1046, .08, 'sine', v); this.tone(1318, .1, 'sine', v, null, .07); break;
+        case 'tick': this.tone(440, .04, 'square', v * .25); break;
+        default: this.tone(600, .08, 'sine', v);
+      }
+    } catch (e) { }
+  }
+};
+
+let lastVoice = 0;
+function voice(text) {
+  if (!S || !S.settings || !S.settings.voice || S.settings.silent) return;
+  if (!('speechSynthesis' in window)) return;
+  const now = Date.now();
+  if (now - lastVoice < 700) return;
+  lastVoice = now;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ar-EG';
+    u.volume = clamp(S.settings.volume, 0, 1);
+    u.rate = 0.98; u.pitch = 0.85;
+    const vs = window.speechSynthesis.getVoices() || [];
+    const arv = vs.find(v => (v.lang || '').toLowerCase().indexOf('ar') === 0);
+    if (arv) u.voice = arv;
+    window.speechSynthesis.speak(u);
+  } catch (e) { }
+}
+
+/* --------------------------- ui primitives --------------------------- */
+function toast(msg, kind) {
+  const root = $('#toast-root');
+  while (root.children.length >= 3) root.removeChild(root.firstChild);
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  const hasArabic = /[\u0600-\u06FF]/.test(msg);
+  el.innerHTML = '<span' + (hasArabic ? '' : ' dir="ltr"') + '>' + esc(msg) + '</span>';
+  root.appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, 2600);
+}
+
+function openModal(title, body, foot) {
+  const root = $('#modal-root');
+  root.innerHTML = '<div class="modal"><div class="modal-bg" data-act="modal-close"></div>' +
+    '<div class="modal-box"><h3>' + esc(title) + '</h3><div id="modal-body">' + body + '</div>' +
+    (foot ? '<div class="btn-row" style="margin-top:14px">' + foot + '</div>' : '') + '</div></div>';
+}
+function closeModal() { $('#modal-root').innerHTML = ''; }
+
+/* ============================== router / chrome ============================== */
+const SCREENS = {
+  home:        { ar: 'الرئيسية',      ico: '⌂', nav: 1 },
+  quests:      { ar: 'المهام',        ico: '▣', nav: 1 },
+  dungeons:    { ar: 'الدنجن',        ico: '▤', nav: 1 },
+  status:      { ar: 'حالة اللاعب',   ico: '◈' },
+  shadows:     { ar: 'جيش الظلال',    ico: '☾' },
+  inventory:   { ar: 'الحقيبة',       ico: '▥' },
+  shop:        { ar: 'المتجر',        ico: '◆' },
+  skills:      { ar: 'شجرة المهارات', ico: '✦' },
+  achievements:{ ar: 'الإنجازات',     ico: '★' },
+  evolution:   { ar: 'التطور',        ico: '↗', nav: 1 },
+  history:     { ar: 'السجل',         ico: '≡' },
+  settings:    { ar: 'الإعدادات',     ico: '⚙' },
+  penalty:     { ar: 'منطقة العقاب',  ico: '⚠' }
+};
+let CUR = 'home';
+const ACTIONS = {};
+
+function go(scr) {
+  if (!SCREENS[scr]) scr = 'home';
+  CUR = scr;
+  closeDrawer();
+  render();
+  const v = $('#view'); if (v) v.scrollTop = 0;
+}
+ACTIONS['go'] = ds => go(ds.scr);
+
+// Android Back closes the top layer first, then returns to the home screen.
+window.systemAndroidBack = function () {
+  if ($('#modal-root').firstElementChild) { closeModal(); return true; }
+  if ($('#drawer').classList.contains('open')) { closeDrawer(); return true; }
+  const overlay = $('#awaken');
+  if (overlay && !overlay.classList.contains('hidden') && overlay.querySelector('[data-act="login-skip"]')) {
+    hideLogin(); return true;
+  }
+  if (CUR !== 'home') { go('home'); return true; }
+  return false;
+};
+
+
+function render() {
+  renderHUD();
+  renderNav();
+  const fn = {
+    home: scrHome, quests: scrQuests, dungeons: scrDungeons, status: scrStatus,
+    shadows: scrShadows, inventory: scrInventory, shop: scrShop, skills: scrSkills,
+    achievements: scrAchievements, evolution: scrEvolution, history: scrHistory,
+    settings: scrSettings, penalty: scrPenalty
+  }[CUR] || scrHome;
+  const view = $('#view');
+  view.innerHTML = '<div class="screen">' + fn() + '</div>';
+  afterRender();
+  saveSoon();
+}
+
+function renderHUD() {
+  const p = S.player;
+  $('#hud').innerHTML =
+    '<div class="hud-row">' +
+      '<div class="brand"><div class="brand-mark">S</div>' +
+        '<div><div class="brand-txt">THE SYSTEM</div>' +
+        '<div class="brand-sub">' + esc(p.activeTitle) + '</div></div></div>' +
+      '<div class="hud-spacer"></div>' +
+      '<div class="hud-stats">' +
+        '<span class="pill cyan">LV <b>' + p.level + '</b></span>' +
+        '<span class="pill violet">' + p.rank + '-RANK</span>' +
+        '<span class="pill gold">◈ <b>' + arNum(p.gold) + '</b></span>' +
+        '<button class="icon-btn" data-act="drawer-open" aria-label="القائمة">☰</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="xp-wrap">' +
+      '<div class="xp-bar"><div class="xp-fill" style="width:' + (xpPct() * 100).toFixed(1) + '%"></div></div>' +
+      '<div class="xp-txt">' + p.xp + ' / ' + xpNeed(p.level) + ' XP</div>' +
+    '</div>';
+}
+
+function renderNav() {
+  const items = [
+    { s: 'home', ar: 'الرئيسية', ico: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>' },
+    { s: 'quests', ar: 'المهام', ico: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>' },
+    { s: 'dungeons', ar: 'الدنجن', ico: '<path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/>' },
+    { s: 'evolution', ar: 'التطور', ico: '<path d="M4 18 10 11l4 4 6-8"/><path d="M20 7h-4M20 7v4"/>' },
+    { s: 'menu', ar: 'المزيد', ico: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>' }
+  ];
+  const pend = S.penalty.items.filter(p => !p.missionDone && !p.exempted).length;
+  $('#nav').innerHTML = items.map(it => {
+    const on = (it.s === CUR) || (it.s === 'menu' && ['status', 'shadows', 'inventory', 'shop', 'skills', 'achievements', 'history', 'settings', 'penalty'].includes(CUR));
+    const badge = (it.s === 'quests' && pend) ? '<span class="nav-badge">' + pend + '</span>' : '';
+    const act = it.s === 'menu' ? 'drawer-open' : 'go';
+    const ds = it.s === 'menu' ? '' : ' data-scr="' + it.s + '"';
+    return '<button class="nav-item ' + (on ? 'on' : '') + '" data-act="' + act + '"' + ds + '>' +
+      badge + '<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">' + it.ico + '</svg>' +
+      '<span>' + it.ar + '</span></button>';
+  }).join('');
+}
+
+function openDrawer() {
+  const groups = [
+    { t: 'CORE', items: ['home', 'status', 'quests', 'dungeons'] },
+    { t: 'POWER', items: ['shadows', 'inventory', 'shop', 'skills'] },
+    { t: 'PROGRESS', items: ['achievements', 'evolution', 'history'] },
+    { t: 'SYSTEM', items: ['penalty', 'settings'] }
+  ];
+  const pend = S.penalty.items.filter(p => !p.missionDone && !p.exempted).length;
+  let html = '<div class="drawer-bg" data-act="drawer-close"></div><div class="drawer-panel">' +
+    '<div class="row spread"><div class="brand-txt">SYSTEM MENU</div>' +
+    '<button class="icon-btn" data-act="drawer-close">✕</button></div>';
+  groups.forEach(g => {
+    html += '<h3>' + g.t + '</h3>';
+    g.items.forEach(k => {
+      const s = SCREENS[k];
+      const extra = k === 'penalty' && pend ? '<span class="tag over">' + pend + '</span>' : '';
+      html += '<button class="dr-item ' + (CUR === k ? 'on' : '') + '" data-act="go" data-scr="' + k + '">' +
+        '<span class="dr-ico">' + s.ico + '</span><span>' + s.ar + '</span>' + extra + '</button>';
+    });
+  });
+  html += '<div class="divider"></div><div class="tiny center">THE SYSTEM v1.0 · بياناتك على جهازك</div></div>';
+  const d = $('#drawer');
+  d.innerHTML = html;
+  d.classList.add('open');
+}
+function closeDrawer() { const d = $('#drawer'); d.classList.remove('open'); d.innerHTML = ''; }
+ACTIONS['drawer-open'] = () => openDrawer();
+ACTIONS['drawer-close'] = () => closeDrawer();
+ACTIONS['modal-close'] = () => closeModal();
+
+/* ============================== helpers ============================== */
+function est(q) { return questReward(q); }
+
+function timeLeft(iso) {
+  if (!iso) return null;
+  const ms = new Date(iso) - new Date();
+  if (ms <= 0) return { ms, txt: 'فات الوقت', over: true };
+  const m = Math.floor(ms / 60000);
+  if (m < 60) return { ms, txt: m + ' دقيقة', over: false };
+  const h = Math.floor(m / 60);
+  if (h < 24) return { ms, txt: h + ' س ' + (m % 60) + ' د', over: false };
+  return { ms, txt: Math.floor(h / 24) + ' يوم', over: false };
+}
+
+function questCard(q, compact) {
+  const r = est(q);
+  const tl = q.deadline ? timeLeft(q.deadline) : null;
+  let acts = '';
+  if (q.status === 'active') {
+    if (q.prog && q.prog.max > 1) {
+      acts = '<div class="row" style="margin-top:8px;gap:8px">' +
+        '<button class="btn sm" data-act="progress" data-id="' + q.id + '" data-d="-1">−</button>' +
+        '<div class="bar grow"><i style="width:' + (q.prog.cur / q.prog.max * 100).toFixed(0) + '%"></i></div>' +
+        '<span class="tiny mono">' + q.prog.cur + '/' + q.prog.max + '</span>' +
+        '<button class="btn sm primary" data-act="progress" data-id="' + q.id + '" data-d="1">+</button></div>';
+    } else {
+      acts = '<div class="btn-row" style="margin-top:8px">' +
+        '<button class="btn sm primary" data-act="complete" data-id="' + q.id + '">تم</button>' +
+        '<button class="btn sm ghost" data-act="fail" data-id="' + q.id + '">فشلت</button>' +
+        '<button class="btn sm ghost" data-act="exempt-quest" data-id="' + q.id + '">إعفاء</button></div>';
+    }
+  } else if (q.status === 'done') {
+    acts = '<div class="tiny" style="margin-top:6px;color:var(--green)">✓ خلصت ' + (q.doneAt ? fmtD(q.doneAt) : '') + '</div>';
+  } else if (q.status === 'failed') {
+    acts = '<div class="tiny" style="margin-top:6px;color:var(--red)">✕ فشلت — منطقة العقاب</div>';
+  } else if (q.status === 'exempt') {
+    acts = '<div class="tiny" style="margin-top:6px;color:var(--gold)">⚑ إعفاء: ' + esc(q.exemptReason || 'عذر') + '</div>';
+  }
+  return '<div class="card ' + q.status + '">' +
+    '<div class="card-top"><div class="grow">' +
+      '<div class="card-name">' + esc(q.name) + '</div>' +
+      (q.desc && !compact ? '<div class="card-desc">' + esc(q.desc) + '</div>' : '') +
+    '</div></div>' +
+    '<div class="card-meta">' +
+      '<span class="tag type">' + (TYPES[q.type] ? TYPES[q.type].ar : '') + '</span>' +
+      '<span class="tag ' + q.diff + '">' + (DIFFS[q.diff] ? DIFFS[q.diff].ar : '') + '</span>' +
+      '<span class="tag xp">+' + r.xp + ' XP</span>' +
+      '<span class="tag gold">+' + r.gold + ' \u25C8</span>' +
+      (q.cat && CATS[q.cat] ? '<span class="tag">' + ic(CATS[q.cat].ico) + ' ' + CATS[q.cat].ar + '</span>' : '') +
+      (tl && q.status === 'active' ? '<span class="tag ' + (tl.over ? 'over' : (tl.ms < 3600000 ? 'due' : '')) + '">⏱ ' + tl.txt + '</span>' : '') +
+    '</div>' + acts + '</div>';
+}
+
+/* ============================== HOME ============================== */
+function scrHome() {
+  const p = S.player;
+  const active = S.quests.filter(q => q.status === 'active');
+  const order = { daily: 0, emergency: 1, random: 2, weekly: 3, side: 4, special: 5, custom: 6, main: 7, monthly: 8 };
+  const todays = active.slice().sort((a, b) => (order[a.type] == null ? 9 : order[a.type]) - (order[b.type] == null ? 9 : order[b.type]));
+  const dailies = S.quests.filter(q => q.type === 'daily' && q.dayKey === S.day.key);
+  const doneToday = dailies.filter(q => q.status === 'done').length;
+  const pend = S.penalty.items.filter(x => !x.missionDone && !x.exempted);
+  const activeDun = S.dungeons.find(d => d.status === 'active');
+  const activeBoss = S.bosses.find(b => b.status === 'active');
+  let html = '';
+
+  html += '<div class="panel glow">' +
+    '<div class="row spread" style="margin-bottom:10px">' +
+      '<div><div class="p-title small"><span class="dot"></span>PLAYER</div>' +
+      '<div class="h-lg" style="margin-top:4px">' + esc(p.name) + '</div>' +
+      '<div class="tiny">' + esc(p.activeTitle) + ' · اليوم ' + (daysBetween(S.createdAt, nowISO()) + 1) + '</div></div>' +
+      '<div class="center"><div class="mono" style="font-size:26px;color:var(--cyan);text-shadow:0 0 16px rgba(53,230,255,.6)">' + p.level + '</div>' +
+      '<div class="tiny">LEVEL</div></div>' +
+    '</div>' +
+    '<div class="grid3">' +
+      '<div class="stat"><div class="v">' + p.rank + '</div><div class="k">الرتبة</div></div>' +
+      '<div class="stat green"><div class="v">' + p.streak + '</div><div class="k">سلسلة أيام</div></div>' +
+      '<div class="stat gold"><div class="v">' + arNum(p.gold) + '</div><div class="k">ذهب</div></div>' +
+    '</div>' +
+    '<div style="margin-top:11px">' +
+      '<div class="row spread tiny" style="margin-bottom:5px"><span>مهام اليوم</span><span class="mono">' + doneToday + '/' + dailies.length + '</span></div>' +
+      '<div class="bar"><i style="width:' + (dailies.length ? (doneToday / dailies.length * 100) : 0) + '%"></i></div>' +
+    '</div>' +
+    (p.sp > 0 ? '<div class="alert blue" style="margin-top:11px;margin-bottom:0">عندك <b>' + p.sp + '</b> نقطة إحصاء مش موزّعة. <button class="btn xs primary" data-act="go" data-scr="status">وزّعها</button></div>' : '') +
+    '</div>';
+
+  // focus timer
+  if (S.skills.focus > 0) {
+    html += '<div class="panel violet"><div class="p-head"><div class="p-title small"><span class="dot"></span>FOCUS MODE</div>' +
+      '<div class="p-sub">مؤقت تركيز حقيقي</div></div>';
+    if (S.focus.running) {
+      html += '<div class="center"><div class="mono" id="focus-left" style="font-size:30px;color:var(--cyan);text-shadow:0 0 18px rgba(53,230,255,.6)">' + fmtMS(focusLeft()) + '</div>' +
+        '<div class="tiny" style="margin:6px 0 10px">جلسة ' + S.focus.minutes + ' دقيقة شغالة</div>' +
+        '<button class="btn sm danger" data-act="focus-stop">اقفل الجلسة</button></div>';
+    } else {
+      html += '<div class="btn-row">' +
+        '<button class="btn sm primary" data-act="focus-start" data-m="25">٢٥ دقيقة</button>' +
+        '<button class="btn sm" data-act="focus-start" data-m="45">٤٥ دقيقة</button>' +
+        '<button class="btn sm" data-act="focus-start" data-m="60">٦٠ دقيقة</button></div>';
+    }
+    html += '</div>';
+  }
+
+  if (pend.length) {
+    html += '<div class="alert red">⚠ منطقة العقاب: ' + pend.length + ' مهمة محتاجة تصحيح. ' +
+      '<button class="btn xs danger" data-act="go" data-scr="penalty">افتح</button></div>';
+  }
+  if (activeDun) {
+    const tl = timeLeft(activeDun.endsAt);
+    html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>DUNGEON ACTIVE</div></div>' +
+      '<div class="row spread"><span>' + activeDun.ico + ' ' + esc(activeDun.name) + '</span><span class="tag ' + (tl && tl.over ? 'over' : 'due') + '">⏱ ' + (tl ? tl.txt : '') + '</span></div>' +
+      '<div class="bar" style="margin-top:8px"><i style="width:' + (activeDun.missions.filter(m => m.done).length / activeDun.missions.length * 100) + '%"></i></div>' +
+      '<div class="btn-row" style="margin-top:9px"><button class="btn sm primary" data-act="go" data-scr="dungeons">ادخل الدنجن</button></div></div>';
+  }
+  if (activeBoss) {
+    html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>BOSS FIGHT</div></div>' +
+      '<div class="row spread"><span>' + esc(activeBoss.name) + '</span><span class="tag over">HP ' + Math.round(activeBoss.hp) + '/' + activeBoss.max + '</span></div>' +
+      '<div class="hp" style="margin-top:8px"><i style="width:' + (activeBoss.hp / activeBoss.max * 100) + '%"></i></div>' +
+      '<div class="btn-row" style="margin-top:9px"><button class="btn sm danger" data-act="go" data-scr="dungeons">واجهه</button></div></div>';
+  }
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title"><span class="dot"></span>QUEST LOG</div>' +
+    '<div class="p-sub">' + todays.length + ' شغالة</div>' +
+    '<button class="btn xs primary" data-act="new-quest">+ مهمة</button></div>';
+  if (!todays.length) {
+    html += '<div class="empty"><span class="big">▣</span>مفيش مهام شغالة دلوقتي.<br>اضغط + تحت عشان تضيف مهمة.</div>';
+  } else {
+    todays.slice(0, 4).forEach(q => { html += questCard(q, true); });
+    if (todays.length > 4) html += '<button class="btn ghost block sm" data-act="go" data-scr="quests">شوف كل المهام (' + todays.length + ')</button>';
+  }
+  html += '</div>';
+
+  const logs = S.log.slice(0, 5);
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>SYSTEM LOG</div></div>' +
+    (logs.length ? '<div class="tl">' + logs.map(l =>
+      '<div class="tl-item"><span class="when">' + fmtD(l.t) + '</span>' + esc(l.text) + '</div>').join('') + '</div>'
+      : '<div class="empty">النظام لسه بيسجل. ابدأ مهمة.</div>') + '</div>';
+
+  return html;
+}
+function fmtMS(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60);
+}
+
+/* ============================== STATUS ============================== */
+function scrStatus() {
+  const p = S.player;
+  const nextRank = RANKS[RANKS.indexOf(p.rank) + 1];
+  const req = nextRank ? RANK_REQ[nextRank] : null;
+  let html = '';
+  html += '<div class="panel glow"><div class="p-head"><div class="p-title"><span class="dot"></span>PLAYER STATUS</div></div>' +
+    '<div class="row spread"><div><div class="h-lg">' + esc(p.name) + '</div>' +
+    '<div class="tiny">' + esc(p.activeTitle) + '</div></div>' +
+    '<div class="center"><div class="mono" style="font-size:24px;color:var(--cyan)">' + p.rank + '</div><div class="tiny">RANK</div></div></div>' +
+    '<div class="divider"></div>' +
+    '<div class="kv"><span>المستوى</span><span>' + p.level + '</span></div>' +
+    '<div class="kv"><span>XP</span><span>' + p.xp + ' / ' + xpNeed(p.level) + '</span></div>' +
+    '<div class="kv"><span>إجمالي XP</span><span>' + arNum(S.stats.xpEarned) + '</span></div>' +
+    '<div class="kv"><span>الذهب</span><span>' + arNum(p.gold) + '</span></div>' +
+    '<div class="kv"><span>نقاط الإحصاء</span><span>' + p.sp + '</span></div>' +
+    '<div class="kv"><span>نقاط المهارات</span><span>' + p.skillPoints + '</span></div>' +
+    '<div class="kv"><span>مهام مكتملة</span><span>' + p.questsDone + '</span></div>' +
+    '<div class="kv"><span>مهام فاشلة</span><span>' + p.questsFailed + '</span></div>' +
+    '<div class="kv"><span>السلسلة الحالية / الأفضل</span><span>' + p.streak + ' / ' + p.bestStreak + '</span></div>' +
+    '<div class="kv"><span>دنجن مكتمل</span><span>' + p.dungeons + '</span></div>' +
+    '<div class="kv"><span>زعماء مهزومين</span><span>' + p.bossWins + '</span></div>' +
+    '</div>';
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>ATTRIBUTES</div>' +
+    '<div class="p-sub">نقاط متاحة: <b style="color:var(--cyan)">' + p.sp + '</b></div></div>';
+  ATTRS.forEach(a => {
+    const v = p.attrs[a.k] || 10;
+    html += '<div class="attr"><span class="attr-k">' + a.k + '</span><span class="attr-name">' + a.ar + '</span>' +
+      '<div class="attr-bar"><div class="bar"><i style="width:' + clamp((v - 10) / 40 * 100, 2, 100) + '%"></i></div></div>' +
+      '<span class="attr-v">' + v + '</span>' +
+      (p.sp > 0 ? '<button class="plus" data-act="attr" data-k="' + a.k + '">+</button>' : '') + '</div>';
+  });
+  html += '<div class="tiny" style="margin-top:9px;line-height:1.8">النقاط دي بتمثل التزامك في النظام، مش قياس طبي لقدراتك الحقيقية. الانضباط بيزود الـXP بنسبة بسيطة.</div></div>';
+
+  if (req) {
+    html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>NEXT RANK ' + nextRank + '</div></div>' +
+      rankReqRow('المستوى', p.level, req.level) +
+      rankReqRow('مهام مكتملة', p.questsDone, req.quests) +
+      rankReqRow('دنجن', p.dungeons, req.dungeons) +
+      rankReqRow('زعماء', p.bossWins, req.bosses) + '</div>';
+  } else {
+    html += '<div class="panel"><div class="alert green" style="margin:0">وصلت لأعلى رتبة: NATIONAL LEVEL. مفيش أعلى من كده.</div></div>';
+  }
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>TITLES</div></div>' +
+    '<div class="btn-row">' + p.titles.map(t => {
+      const def = TITLES.find(x => x.id === t) || { desc: '' };
+      const on = p.activeTitle === t;
+      return '<button class="chip ' + (on ? 'on' : '') + '" data-act="title" data-t="' + esc(t) + '">' + esc(t) + '</button>';
+    }).join('') + '</div>' +
+    '<div class="tiny" style="margin-top:8px">الألقاب بتفتح مع التقدم. اضغط على اللقب لتفعيله.</div></div>';
+
+  return html;
+}
+function rankReqRow(label, cur, need) {
+  const ok = cur >= need;
+  return '<div class="kv"><span>' + label + '</span><span style="color:' + (ok ? 'var(--green)' : 'var(--dim)') + '">' + cur + ' / ' + need + (ok ? ' ✓' : '') + '</span></div>';
+}
+ACTIONS['attr'] = ds => {
+  const k = ds.k;
+  if (S.player.sp <= 0) return;
+  S.player.sp--;
+  S.player.attrs[k] = (S.player.attrs[k] || 10) + 1;
+  SFX.play('item');
+  toast(k + ' +1', 'ok');
+  save(); render();
+};
+ACTIONS['title'] = ds => {
+  if (!S.player.titles.includes(ds.t)) return;
+  S.player.activeTitle = ds.t;
+  toast('اللقب اتفعّل: ' + ds.t, 'ok');
+  SFX.play('ach');
+  save(); render();
+};
+
+/* ============================== QUESTS ============================== */
+let QFILTER = 'active';
+function scrQuests() {
+  const p = S.player;
+  const chips = [
+    ['active', 'الشغالة'], ['daily', 'اليومية'], ['weekly', 'الأسبوعية'],
+    ['main', 'الرئيسية'], ['custom', 'المخصصة'], ['done', 'خلصت'], ['failed', 'فشلت']
+  ];
+  let list = S.quests.slice();
+  if (QFILTER === 'active') list = list.filter(q => q.status === 'active');
+  else if (QFILTER === 'done') list = list.filter(q => q.status === 'done');
+  else if (QFILTER === 'failed') list = list.filter(q => q.status === 'failed' || q.status === 'exempt');
+  else list = list.filter(q => q.type === QFILTER);
+  list = list.slice(0, 60);
+
+  let html = '<div class="panel"><div class="p-head"><div class="p-title"><span class="dot"></span>QUESTS</div>' +
+    '<div class="p-sub">' + S.quests.filter(q => q.status === 'active').length + ' شغالة</div></div>' +
+    '<div class="btn-row">' +
+      '<button class="btn sm primary" data-act="new-quest">+ مهمة جديدة</button>' +
+      '<button class="btn sm violet" data-act="random">مهمة عشوائية</button>' +
+      '<button class="btn sm danger" data-act="emergency">مهمة طارئة</button>' +
+    '</div>' +
+    '<div class="scroll-x" style="margin-top:11px">' + chips.map(c =>
+      '<button class="chip ' + (QFILTER === c[0] ? 'on' : '') + '" data-act="qfilter" data-f="' + c[0] + '">' + c[1] + '</button>').join('') +
+    '</div></div>';
+
+  const pend = S.penalty.items.filter(x => !x.missionDone && !x.exempted);
+  if (pend.length) {
+    html += '<div class="alert red">⚠ عندك ' + pend.length + ' مهمة في منطقة العقاب. ' +
+      '<button class="btn xs danger" data-act="go" data-scr="penalty">افتح منطقة العقاب</button></div>';
+  }
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>' + (QFILTER === 'active' ? 'ACTIVE' : 'LOG') + '</div>' +
+    '<div class="p-sub">' + list.length + '</div></div>';
+  if (!list.length) {
+    html += '<div class="empty"><span class="big">▣</span>مفيش مهام هنا.<br>اعمل مهمة جديدة وابدأ.</div>';
+  } else {
+    list.forEach(q => { html += questCard(q); });
+  }
+  html += '</div>';
+  return html;
+}
+ACTIONS['qfilter'] = ds => { QFILTER = ds.f; render(); };
+
+ACTIONS['complete'] = ds => { if (completeQuest(ds.id)) { render(); } };
+ACTIONS['progress'] = ds => { if (progressQuest(ds.id, parseInt(ds.d, 10))) { render(); } };
+ACTIONS['fail'] = ds => {
+  const q = getQuest(ds.id); if (!q) return;
+  openModal('QUEST FAILED', '<div class="tiny" style="line-height:1.9">هتتسجل المهمة كفاشلة وتدخل منطقة العقاب: خسارة XP وذهب بسيطة + مهمة تصحيحية.<br>لو عندك عذر (مرض، إصابة، طارئ) استخدم "إعفاء" بدل الفشل.</div>',
+    '<button class="btn sm danger" data-act="fail-confirm" data-id="' + q.id + '">أيوه فشلت</button>' +
+    '<button class="btn sm ghost" data-act="exempt-quest" data-id="' + q.id + '">إعفاء بعذر</button>' +
+    '<button class="btn sm ghost" data-act="modal-close">إلغاء</button>');
+};
+ACTIONS['fail-confirm'] = ds => { closeModal(); if (failQuest(ds.id, 'المستخدم سجّلها فاشلة')) render(); };
+ACTIONS['exempt-quest'] = ds => {
+  const q = getQuest(ds.id); if (!q) return;
+  openModal('EXEMPTION — إعفاء', '<div class="tiny" style="line-height:1.9;margin-bottom:10px">الإعفاء بيلغي العقوبة ويرجّع أي XP/ذهب اتخصم. مسموح لأسباب حقيقية.</div>' +
+    '<div class="btn-row" style="flex-direction:column">' +
+    ['مرض', 'إصابة', 'طارئ', 'فترة استشفاء', 'سفر / ظرف خارق'].map(r =>
+      '<button class="btn sm block" data-act="exempt-do" data-id="' + q.id + '" data-r="' + r + '">' + r + '</button>').join('') +
+    '</div>', '<button class="btn sm ghost" data-act="modal-close">إلغاء</button>');
+};
+ACTIONS['exempt-do'] = ds => {
+  closeModal();
+  const q = getQuest(ds.id);
+  if (q) {
+    const pen = S.penalty.items.find(p => p.questId === q.id && !p.exempted);
+    if (pen) exemptPenalty(pen.id, ds.r);
+    else { q.status = 'exempt'; q.exemptReason = ds.r; log('quest', 'إعفاء: ' + q.name + ' (' + ds.r + ')'); }
+  }
+  toast('اتسجل إعفاء: ' + ds.r, 'ok');
+  save(); render();
+};
+
+ACTIONS['new-quest'] = () => {
+  const opts = Object.keys(TYPES).map(k => '<option value="' + k + '"' + (k === 'custom' ? ' selected' : '') + '>' + TYPES[k].ar + '</option>').join('');
+  const dopts = Object.keys(DIFFS).map(k => '<option value="' + k + '"' + (k === 'normal' ? ' selected' : '') + '>' + DIFFS[k].ar + '</option>').join('');
+  const copts = Object.keys(CATS).map(k => '<option value="' + k + '">' + CATS[k].ico + ' ' + CATS[k].ar + '</option>').join('');
+  openModal('NEW QUEST', '<div class="setup">' +
+    '<label>اسم المهمة</label><input id="f-name" placeholder="مثال: تمرين ظهر وباي" maxlength="60">' +
+    '<label>وصف (اختياري)</label><input id="f-desc" placeholder="تفاصيل سريعة" maxlength="120">' +
+    '<label>النوع</label><select id="f-type">' + opts + '</select>' +
+    '<label>الصعوبة</label><select id="f-diff">' + dopts + '</select>' +
+    '<label>الفئة</label><select id="f-cat">' + copts + '</select>' +
+    '<label>عدد الخطوات (لو المهمة فيها تكرار)</label><input id="f-max" type="number" min="1" max="50" value="1">' +
+    '<label>الموعد النهائي</label><select id="f-due">' +
+      '<option value="none">بدون موعد</option>' +
+      '<option value="today" selected>نهاية اليوم</option>' +
+      '<option value="tomorrow">بكرة نفس الوقت</option>' +
+      '<option value="3d">بعد ٣ أيام</option>' +
+      '<option value="7d">بعد أسبوع</option>' +
+    '</select></div>',
+    '<button class="btn sm primary" data-act="new-quest-save">أضف المهمة</button>' +
+    '<button class="btn sm ghost" data-act="modal-close">إلغاء</button>');
+};
+ACTIONS['new-quest-save'] = () => {
+  const name = ($('#f-name') || {}).value || '';
+  if (!name.trim()) { toast('اكتب اسم المهمة', 'warn'); return; }
+  const type = $('#f-type').value, diff = $('#f-diff').value, cat = $('#f-cat').value;
+  const max = clamp(parseInt($('#f-max').value, 10) || 1, 1, 50);
+  const due = $('#f-due').value;
+  let deadline = null;
+  if (due === 'today') deadline = endOfDayDeadline();
+  else if (due === 'tomorrow') deadline = new Date(Date.now() + 86400000).toISOString();
+  else if (due === '3d') deadline = new Date(Date.now() + 3 * 86400000).toISOString();
+  else if (due === '7d') deadline = new Date(Date.now() + 7 * 86400000).toISOString();
+  const q = addQuest({ name: name.trim(), desc: ($('#f-desc') || {}).value || '', type, diff, cat, prog: { cur: 0, max }, deadline, source: 'user' });
+  closeModal();
+  SFX.play('quest');
+  log('quest', 'مهمة جديدة: ' + q.name);
+  toast('مهمة جديدة اتفعّلت', 'ok');
+  save(); render();
+};
+ACTIONS['random'] = () => { if (rollRandom()) { render(); } else { render(); } };
+ACTIONS['emergency'] = () => { rollEmergency(); render(); };
+ACTIONS['focus-start'] = ds => { startFocus(parseInt(ds.m, 10)); render(); };
+ACTIONS['focus-stop'] = () => {
+  const left = focusLeft();
+  openModal('FOCUS MODE', '<div class="tiny" style="line-height:1.9">فاضل ' + fmtMS(left) + '. لو قفلت بدري مش هتاخد XP الجلسة كاملة.</div>',
+    '<button class="btn sm primary" data-act="focus-done">خلصتها فعلاً</button>' +
+    '<button class="btn sm danger" data-act="focus-cancel">قفل بدون مكافأة</button>');
+};
+ACTIONS['focus-done'] = () => { closeModal(); finishFocus(); render(); };
+ACTIONS['focus-cancel'] = () => {
+  closeModal();
+  S.focus.running = false;
+  log('system', 'جلسة تركيز اتقفلت بدون مكافأة');
+  save(); render();
+};
+
+/* ============================== PENALTY ZONE ============================== */
+function scrPenalty() {
+  const items = S.penalty.items;
+  const pend = items.filter(p => !p.missionDone && !p.exempted);
+  const restTokens = S.inv.filter(i => i.id === 'rest').reduce((a, b) => a + b.qty, 0);
+  let html = '<div class="panel" style="border-color:rgba(255,77,109,.5);box-shadow:0 0 24px rgba(255,77,109,.14)">' +
+    '<div class="p-head"><div class="p-title" style="color:var(--red)"><span class="dot" style="background:var(--red);box-shadow:0 0 8px var(--red)"></span>PENALTY ZONE</div>' +
+    '<div class="p-sub">' + pend.length + ' نشط</div></div>' +
+    '<div class="tiny" style="line-height:1.9">العقوبة هنا <b>افتراضية بس</b>: خسارة XP وذهب + مهمة تصحيحية صغيرة. ' +
+    'مفيش تجويع، ولا حرمان من الماء أو النوم، ولا تمرين خطر، ولا فلوس حقيقية، ولا إهانة. ' +
+    'ولو تعبان أو مصاب أو عندك طارئ، الإعفاء موجود.</div></div>';
+
+  if (S.settings.recovery) {
+    html += '<div class="alert green">وضع الاستشفاء مفعّل — مفيش مهام جديدة ولا عقوبات لحد ما تقفله من الإعدادات.</div>';
+  }
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>CORRECTIVE MISSIONS</div></div>';
+  if (!pend.length) {
+    html += '<div class="empty"><span class="big">✓</span>منطقة العقاب فاضية. كمّل كده.</div>';
+  } else {
+    pend.forEach(p => {
+      html += '<div class="card failed"><div class="card-name">' + esc(p.name) + '</div>' +
+        '<div class="card-desc">-' + p.xp + ' XP · -' + p.gold + ' ذهب · ' + fmtD(p.at) + '</div>' +
+        '<div class="card-meta"><span class="tag">المهمة التصحيحية</span><span class="tag xp">' + esc(p.mission) + '</span></div>' +
+        '<div class="btn-row" style="margin-top:8px">' +
+          '<button class="btn sm primary" data-act="pen-mission" data-id="' + p.id + '">خلصتها</button>' +
+          '<button class="btn sm ghost" data-act="pen-exempt" data-id="' + p.id + '">إعفاء</button>' +
+          (restTokens ? '<button class="btn sm gold" data-act="pen-rest" data-id="' + p.id + '">توكين راحة (' + restTokens + ')</button>' : '') +
+        '</div></div>';
+    });
+  }
+  html += '</div>';
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>INTENSITY</div></div>' +
+    '<div class="btn-row">' + Object.keys(PENALTY_LEVELS).map(k =>
+      '<button class="chip ' + (S.settings.penalty === k ? 'on' : '') + '" data-act="set-penalty" data-v="' + k + '">' + PENALTY_LEVELS[k].ar + '</button>').join('') +
+    '</div><div class="tiny" style="margin-top:8px">شدة العقوبة بتتحكم في كمية XP والذهب اللي بتتخصم. السلسلة بتتأثر في الوضع الصارم بس.</div></div>';
+
+  const done = items.filter(p => p.exempted || p.missionDone).slice(0, 12);
+  if (done.length) {
+    html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>HISTORY</div></div>' +
+      done.map(p => '<div class="kv"><span>' + esc(p.name) + '</span><span style="color:' + (p.exempted ? 'var(--gold)' : 'var(--green)') + '">' +
+        (p.exempted ? 'إعفاء — ' + esc(p.exemptReason || '') : 'اتصلحت') + '</span></div>').join('') + '</div>';
+  }
+  return html;
+}
+ACTIONS['pen-mission'] = ds => { completePenaltyMission(ds.id); render(); };
+ACTIONS['pen-exempt'] = ds => {
+  openModal('EXEMPTION', '<div class="tiny" style="line-height:1.9;margin-bottom:10px">اختار السبب. هيترجع لك XP والذهب اللي اتخصموا.</div>' +
+    '<div class="btn-row" style="flex-direction:column">' +
+    ['مرض', 'إصابة', 'طارئ', 'فترة استشفاء', 'ظرف خارق'].map(r =>
+      '<button class="btn sm block" data-act="pen-exempt-do" data-id="' + ds.id + '" data-r="' + r + '">' + r + '</button>').join('') +
+    '</div>', '<button class="btn sm ghost" data-act="modal-close">إلغاء</button>');
+};
+ACTIONS['pen-exempt-do'] = ds => { closeModal(); exemptPenalty(ds.id, ds.r); render(); };
+ACTIONS['pen-rest'] = ds => {
+  const idx = S.inv.findIndex(i => i.id === 'rest');
+  if (idx < 0) return;
+  if (S.inv[idx].qty > 1) S.inv[idx].qty--; else S.inv.splice(idx, 1);
+  exemptPenalty(ds.id, 'توكين راحة');
+  SFX.play('item');
+  render();
+};
+ACTIONS['set-penalty'] = ds => { S.settings.penalty = ds.v; save(); render(); };
+
+/* ============================== DUNGEONS ============================== */
+let DTAB = 'dungeon';
+let DUNSEL = { cat: 'physical', rank: 'E' };
+
+function scrDungeons() {
+  let html = '<div class="panel"><div class="p-head"><div class="p-title"><span class="dot"></span>DUNGEONS</div>' +
+    '<div class="p-sub">تحديات مركزة</div></div>' +
+    '<div class="scroll-x">' +
+      '<button class="chip ' + (DTAB === 'dungeon' ? 'on' : '') + '" data-act="dtab" data-t="dungeon">الدنجن</button>' +
+      '<button class="chip ' + (DTAB === 'boss' ? 'on' : '') + '" data-act="dtab" data-t="boss">الزعماء</button>' +
+    '</div></div>';
+
+  if (DTAB === 'dungeon') {
+    const act = S.dungeons.find(d => d.status === 'active');
+    if (act) {
+      const tl = timeLeft(act.endsAt);
+      const done = act.missions.filter(m => m.done).length;
+      html += '<div class="panel glow"><div class="p-head"><div class="p-title"><span class="dot"></span>' + act.ico + ' ACTIVE DUNGEON</div>' +
+        '<div class="p-sub"><span class="tag ' + (tl && tl.over ? 'over' : 'due') + '">⏱ ' + (tl ? tl.txt : '') + '</span></div></div>' +
+        '<div class="h-md" style="margin-bottom:8px">' + esc(act.name) + '</div>' +
+        '<div class="bar"><i style="width:' + (done / act.missions.length * 100) + '%"></i></div>' +
+        '<div class="tiny" style="margin:6px 0 10px">' + done + ' / ' + act.missions.length + ' مهمة</div>';
+      act.missions.forEach((m, i) => {
+        html += '<div class="card ' + (m.done ? 'done' : '') + '" style="margin-bottom:7px">' +
+          '<div class="row spread"><span class="card-name">' + esc(m.text) + '</span>' +
+          (m.done ? '<span class="tag" style="color:var(--green)">✓</span>' :
+            '<button class="btn xs primary" data-act="dun-mission" data-id="' + act.id + '" data-i="' + i + '">تم</button>') + '</div></div>';
+      });
+      html += '<div class="divider"></div><div class="row spread"><span class="tiny">BOSS: ' + esc(act.boss.name) + '</span>' +
+        '<span class="tiny mono">HP ' + Math.round(act.boss.hp) + '</span></div>' +
+        '<div class="hp" style="margin-top:6px"><i style="width:' + (act.boss.hp / act.boss.max * 100) + '%"></i><div class="hp-txt">' + Math.round(act.boss.hp) + ' / ' + act.boss.max + '</div></div>' +
+        '</div>';
+    } else {
+      html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>ENTER DUNGEON</div></div>' +
+        '<div class="tiny" style="margin-bottom:8px">اختار نوع الدنجن والرتبة. الرتبة الأعلى محتاجة مستوى أعلى ومكافأتها أكبر.</div>' +
+        '<div class="scroll-x" style="margin-bottom:9px">' + Object.keys(DUNGEON_DEFS).map(k =>
+          '<button class="chip ' + (DUNSEL.cat === k ? 'on' : '') + '" data-act="dunsel" data-k="cat" data-v="' + k + '">' + ic(DUNGEON_DEFS[k].ico) + ' ' + DUNGEON_DEFS[k].ar + '</button>').join('') + '</div>' +
+        '<div class="scroll-x" style="margin-bottom:10px">' + Object.keys(DUNGEON_RANKS).map(r => {
+          const req = DUNGEON_RANKS[r];
+          const ok = S.player.level >= req.level;
+          return '<button class="chip ' + (DUNSEL.rank === r ? 'on' : '') + '" data-act="dunsel" data-k="rank" data-v="' + r + '" ' +
+            (ok ? '' : 'style="opacity:.45"') + '>' + r + '-RANK · LV' + req.level + '</button>';
+        }).join('') + '</div>' +
+        '<div class="row spread"><span class="tiny">مكافأة: +' + DUNGEON_RANKS[DUNSEL.rank].reward.xp + ' XP · +' + DUNGEON_RANKS[DUNSEL.rank].reward.gold + ' ذهب</span>' +
+        '<button class="btn sm primary" data-act="dun-start">ادخل</button></div></div>';
+    }
+    const hist = S.dungeons.filter(d => d.status !== 'active').slice(0, 8);
+    if (hist.length) {
+      html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>HISTORY</div></div>' +
+        hist.map(d => '<div class="kv"><span>' + ic(d.ico) + ' ' + esc(d.name) + '</span><span style="color:' + (d.status === 'cleared' ? 'var(--green)' : 'var(--red)') + '">' +
+          (d.status === 'cleared' ? 'خلصت' : 'فشل') + '</span></div>').join('') + '</div>';
+    }
+  } else {
+    const active = S.bosses.find(b => b.status === 'active');
+    if (active) {
+      html += '<div class="boss"><div class="row spread"><span class="boss-name">' + esc(active.name) + '</span><span class="tag over">' + active.rank + '-RANK</span></div>' +
+        '<div class="tiny" style="margin:4px 0 8px">' + esc(active.en) + '</div>' +
+        '<div class="hp"><i style="width:' + (active.hp / active.max * 100) + '%"></i><div class="hp-txt">' + Math.round(active.hp) + ' / ' + active.max + ' HP</div></div>' +
+        '<div style="margin-top:10px">' + active.objs.map((o, i) =>
+          '<div class="row spread" style="padding:6px 0;border-bottom:1px solid rgba(255,77,109,.12)">' +
+          '<span class="tiny" style="' + (o.done ? 'text-decoration:line-through;opacity:.5' : '') + '">' + esc(o.text) + '</span>' +
+          (o.done ? '<span class="tag" style="color:var(--green)">✓</span>' :
+            '<button class="btn xs danger" data-act="boss-hit" data-id="' + active.id + '" data-i="' + i + '">ضربة</button>') + '</div>').join('') + '</div>' +
+        '<div class="tiny" style="margin-top:8px">ميعاد المواجهة: ' + fmtD(active.deadline) + '</div></div>';
+    }
+    html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>BOSS LIST</div></div>' +
+      '<div class="tiny" style="margin-bottom:9px">كل هدف حقيقي بتخلصه بينزّل من صحة الزعيم. أول ما توصل صفر، تكسب.</div>';
+    BOSS_DEFS.forEach(b => {
+      const inst = S.bosses.find(x => x.defId === b.id);
+      const st = inst ? inst.status : 'none';
+      html += '<div class="boss ' + (st === 'defeated' ? 'defeated' : '') + '" style="margin-bottom:9px">' +
+        '<div class="row spread"><span class="boss-name">' + esc(b.name) + '</span><span class="tag">' + b.rank + '-RANK</span></div>' +
+        '<div class="tiny" style="margin:3px 0 6px">' + esc(b.en) + ' · ' + b.objs.length + ' أهداف · +' + b.reward.xp + ' XP</div>' +
+        '<div class="row spread"><span class="tiny">' + (st === 'defeated' ? '✓ اتغلب' : st === 'failed' ? 'فات الميعاد' : st === 'active' ? 'شغال دلوقتي' : 'لسه مبدأتش') + '</span>' +
+        (st === 'active' ? '<span class="tag over">ACTIVE</span>' :
+          (st === 'defeated' ? '<span class="tag" style="color:var(--green)">WIN</span>' :
+            '<button class="btn xs danger" data-act="boss-start" data-id="' + b.id + '">ابدأ</button>')) + '</div></div>';
+    });
+    html += '</div>';
+  }
+  return html;
+}
+ACTIONS['dtab'] = ds => { DTAB = ds.t; render(); };
+ACTIONS['dunsel'] = ds => { DUNSEL[ds.k] = ds.v; render(); };
+ACTIONS['dun-start'] = () => { if (startDungeon(DUNSEL.cat, DUNSEL.rank)) render(); else render(); };
+ACTIONS['dun-mission'] = ds => { dungeonMission(ds.id, parseInt(ds.i, 10)); render(); };
+ACTIONS['boss-start'] = ds => { startBoss(ds.id); render(); };
+ACTIONS['boss-hit'] = ds => { bossHit(ds.id, parseInt(ds.i, 10)); render(); };
+
+/* ============================== SHADOW ARMY ============================== */
+function sigilSVG(sh) {
+  const h = sh.hue;
+  const inner = {
+    vesper: '<path d="M32 12 50 32 32 52 14 32z" fill="none" stroke="' + h + '" stroke-width="2"/><circle cx="32" cy="32" r="7" fill="' + h + '" opacity=".55"/>',
+    korvus: '<path d="M32 10 48 22v20L32 54 16 42V22z" fill="' + h + '" opacity=".18" stroke="' + h + '" stroke-width="1.6"/><path d="M22 30h20M32 20v24" stroke="' + h + '" stroke-width="2"/>',
+    sable: '<circle cx="32" cy="32" r="19" fill="none" stroke="' + h + '" stroke-width="2"/><path d="M32 18v28M20 32h24" stroke="' + h + '" stroke-width="1.4" opacity=".7"/>',
+    orion: '<path d="M32 8 40 26 58 32 40 38 32 56 24 38 6 32 24 26z" fill="' + h + '" opacity=".22" stroke="' + h + '" stroke-width="1.4"/>',
+    nyx: '<path d="M40 12a20 20 0 1 0 0 40 16 16 0 0 1 0-40z" fill="' + h + '" opacity=".35" stroke="' + h + '" stroke-width="1.6"/>',
+    titan: '<path d="M32 8 54 20v24L32 56 10 44V20z" fill="none" stroke="' + h + '" stroke-width="2.2"/><path d="M32 20 44 27v10l-12 7-12-7V27z" fill="' + h + '" opacity=".3"/>',
+    aurum: '<circle cx="32" cy="32" r="18" fill="none" stroke="' + h + '" stroke-width="2"/><path d="M32 14v36M14 32h36M20 20l24 24M44 20 20 44" stroke="' + h + '" stroke-width=".9" opacity=".6"/>'
+  }[sh.id] || '<circle cx="32" cy="32" r="18" fill="none" stroke="' + h + '" stroke-width="2"/>';
+  return '<svg class="sigil" viewBox="0 0 64 64">' +
+    '<circle cx="32" cy="32" r="29" fill="none" stroke="' + h + '" stroke-width=".8" opacity=".35"/>' +
+    inner + '</svg>';
+}
+
+function shadowLevel(sh) {
+  const s = S;
+  const map = {
+    vesper: s.player.bestStreak, korvus: (s.stats.byCat.training || 0), sable: s.player.questsDone,
+    orion: (s.stats.byCat.study || 0), nyx: s.player.level, titan: s.player.dungeons * 2, aurum: Math.floor(s.stats.goldEarned / 100)
+  };
+  return clamp(1 + Math.floor((map[sh.id] || 0) / 5), 1, 99);
+}
+
+function scrShadows() {
+  const unlocked = Object.keys(S.shadows).length;
+  let html = '<div class="panel glow"><div class="p-head"><div class="p-title"><span class="dot"></span>SHADOW ARMY</div>' +
+    '<div class="p-sub">' + unlocked + ' من ' + SHADOWS.length + '</div></div>' +
+    '<div class="tiny" style="line-height:1.9">الظلال بتتولد من إنجازاتك الحقيقية. كل ظل بيكبر معاك كل ما تقدمك يزيد. ' +
+    'دي مجموعة تحفيز، مش قتال ولا حظ.</div>' +
+    '<div class="bar violet" style="margin-top:10px"><i style="width:' + (unlocked / SHADOWS.length * 100) + '%"></i></div></div>';
+  html += '<div class="shadow-grid">';
+  SHADOWS.forEach(sh => {
+    const un = !!S.shadows[sh.id];
+    html += '<div class="shadow ' + (un ? 'unlocked' : 'locked') + '">' +
+      '<span class="lvl">Lv ' + (un ? shadowLevel(sh) : '?') + '</span>' +
+      '<span class="rar">' + sh.rarity.toUpperCase() + '</span>' +
+      sigilSVG(sh) +
+      '<div class="nm">' + sh.name + '</div>' +
+      '<div class="cat">' + sh.cat + '</div>' +
+      '<div class="tiny" style="margin-top:5px;line-height:1.6">' + (un ? esc(sh.desc) : 'مقفول') + '</div>' +
+      '</div>';
+  });
+  html += '</div>';
+  html += '<div class="panel" style="margin-top:12px"><div class="p-head"><div class="p-title small"><span class="dot"></span>HOW TO UNLOCK</div></div>' +
+    SHADOWS.map(sh => '<div class="kv"><span>' + sh.name + ' — ' + sh.cat + '</span><span style="font-size:10.5px">' +
+      (S.shadows[sh.id] ? '✓ انضم' : shadowNeedText(sh)) + '</span></div>').join('') + '</div>';
+  return html;
+}
+function shadowNeedText(sh) {
+  const t = {
+    vesper: 'سلسلة ٣ أيام', korvus: '١٠ مهام تدريب', sable: '٢٠ مهمة مكتملة', orion: '١٠ مهام دراسة',
+    nyx: 'المستوى ١٠', titan: 'دنجن مكتمل', aurum: '٥٠٠ ذهب مجموع'
+  };
+  return t[sh.id] || '';
+}
+
+/* ============================== INVENTORY ============================== */
+function scrInventory() {
+  let html = '<div class="panel"><div class="p-head"><div class="p-title"><span class="dot"></span>INVENTORY</div>' +
+    '<div class="p-sub">' + S.inv.length + ' نوع</div></div>' +
+    '<div class="tiny">كل حاجة اشتريتها من المتجر بتظهر هنا. المعدات بتتفعّل، والمكافآت بتتستخدم.</div></div>';
+  if (!S.inv.length) {
+    html += '<div class="panel"><div class="empty"><span class="big">▥</span>الحقيبة فاضية.<br>' +
+      '<button class="btn sm primary" data-act="go" data-scr="shop">افتح المتجر</button></div></div>';
+    return html;
+  }
+  html += '<div class="panel">';
+  S.inv.forEach((it, i) => {
+    const def = SHOP.find(x => x.id === it.id) || { desc: '', rarity: 'common', ico: '◆', kind: 'reward' };
+    html += '<div class="item rarity-' + def.rarity + '">' +
+      '<div class="ico">' + ic(def.ico || 'star') + '</div>' +
+      '<div class="grow"><div class="row spread"><span class="card-name">' + esc(it.name) + (it.qty > 1 ? ' ×' + it.qty : '') + '</span>' +
+      (it.equipped ? '<span class="tag" style="color:var(--green)">مفعّل</span>' : '') + '</div>' +
+      '<div class="card-desc">' + esc(def.desc) + '</div>' +
+      '<div class="btn-row" style="margin-top:7px">' +
+      (def.kind === 'equipment' ? '<button class="btn xs ' + (it.equipped ? 'ghost' : 'primary') + '" data-act="use-item" data-i="' + i + '">' + (it.equipped ? 'اقفل' : 'فعّل') + '</button>' : '') +
+      (def.kind === 'reward' ? '<button class="btn xs gold" data-act="use-item" data-i="' + i + '">استخدم</button>' : '') +
+      (def.id === 'rest' ? '<span class="tiny">يتستخدم من منطقة العقاب</span>' : '') +
+      '</div></div></div>';
+  });
+  html += '</div>';
+  return html;
+}
+ACTIONS['use-item'] = ds => { useItem(parseInt(ds.i, 10)); render(); };
+
+/* ============================== SHOP ============================== */
+function scrShop() {
+  let html = '<div class="panel glow"><div class="p-head"><div class="p-title"><span class="dot"></span>SYSTEM SHOP</div>' +
+    '<div class="p-sub">◈ ' + arNum(S.player.gold) + '</div></div>' +
+    '<div class="tiny" style="line-height:1.9">بتشتري بذهب النظام بس. مفيش فلوس حقيقية ولا قمار.</div></div>';
+  html += '<div class="panel">';
+  SHOP.forEach(def => {
+    const can = S.player.gold >= def.price;
+    html += '<div class="item rarity-' + def.rarity + '">' +
+      '<div class="ico">' + ic(def.ico) + '</div>' +
+      '<div class="grow"><div class="row spread"><span class="card-name">' + esc(def.name) + '</span>' +
+      '<span class="tag gold">◈ ' + def.price + '</span></div>' +
+      '<div class="card-desc">' + esc(def.desc) + '</div>' +
+      '<div class="btn-row" style="margin-top:7px">' +
+      '<button class="btn xs ' + (can ? 'primary' : 'ghost') + '" data-act="shop-buy" data-id="' + def.id + '"' + (can ? '' : ' disabled') + '>' +
+      (can ? 'اشتري' : 'مش كفاية') + '</button>' +
+      '<span class="tag">' + def.rarity + '</span>' +
+      '</div></div></div>';
+  });
+  html += '</div>';
+  return html;
+}
+ACTIONS['shop-buy'] = ds => {
+  const def = SHOP.find(x => x.id === ds.id);
+  if (!def) return;
+  if (def.id === 'custom') {
+    openModal('مكافأة مخصصة', '<div class="setup"><label>اكتب المكافأة اللي هتاخدها</label>' +
+      '<input id="f-custom" placeholder="مثال: يوم كامل بلا مهام" maxlength="60"></div>',
+      '<button class="btn sm primary" data-act="shop-buy-custom">اشتري بـ ' + def.price + '</button>' +
+      '<button class="btn sm ghost" data-act="modal-close">إلغاء</button>');
+    return;
+  }
+  buyItem(def.id);
+  render();
+};
+ACTIONS['shop-buy-custom'] = () => {
+  const v = ($('#f-custom') || {}).value || '';
+  if (!v.trim()) { toast('اكتب المكافأة الأول', 'warn'); return; }
+  closeModal();
+  buyItem('custom', v.trim());
+  render();
+};
+
+/* ============================== SKILL TREE ============================== */
+function scrSkills() {
+  let html = '<div class="panel violet"><div class="p-head"><div class="p-title"><span class="dot"></span>SKILL TREE</div>' +
+    '<div class="p-sub">نقاط: <b style="color:var(--cyan)">' + S.player.skillPoints + '</b></div></div>' +
+    '<div class="tiny" style="line-height:1.9">نقطة مهارة كل مستوى. المهارات دي بتغير أرقام حقيقية في النظام، ومش شكل بس.</div></div>';
+  html += '<div class="panel">';
+  SKILLS.forEach(sk => {
+    const lvl = S.skills[sk.id] || 0;
+    const locked = sk.req && (S.skills[sk.req] || 0) < 1;
+    const can = !locked && lvl < sk.max && S.player.skillPoints > 0;
+    html += '<div class="skill ' + (locked ? 'locked' : '') + '">' +
+      '<div class="row spread"><div class="row"><div class="skill-ico">' + ic(sk.ico) + '</div>' +
+      '<div><div class="mono" style="font-size:11px;letter-spacing:.1em;color:#d9c8ff">' + sk.name + '</div>' +
+      '<div class="tiny">' + sk.ar + '</div></div></div>' +
+      '<div class="pips">' + Array.from({ length: sk.max }).map((_, i) =>
+        '<span class="pip ' + (i < lvl ? 'on' : '') + '"></span>').join('') + '</div></div>' +
+      '<div class="card-desc">' + sk.desc + '</div>' +
+      '<div class="row spread" style="margin-top:8px">' +
+      '<span class="tiny">' + (locked ? 'محتاج ' + sk.req.toUpperCase() + ' الأول' : lvl >= sk.max ? 'وصل للحد الأقصى' : 'المستوى ' + lvl + '/' + sk.max) + '</span>' +
+      '<button class="btn xs ' + (can ? 'primary' : 'ghost') + '" data-act="skill-up" data-id="' + sk.id + '"' + (can ? '' : ' disabled') + '>' +
+      (lvl >= sk.max ? 'MAX' : 'ترقية') + '</button></div></div>';
+  });
+  html += '</div>';
+  return html;
+}
+ACTIONS['skill-up'] = ds => {
+  const sk = SKILLS.find(s => s.id === ds.id);
+  if (!sk) return;
+  const lvl = S.skills[sk.id] || 0;
+  if (sk.req && (S.skills[sk.req] || 0) < 1) return;
+  if (lvl >= sk.max || S.player.skillPoints <= 0) return;
+  S.skills[sk.id] = lvl + 1;
+  S.player.skillPoints--;
+  if (sk.id === 'consist') S.player.shields = Math.min(2, Math.floor(S.skills.consist / 3) + 1);
+  log('skill', 'ترقية مهارة: ' + sk.name + ' → ' + S.skills[sk.id]);
+  SFX.play('ach');
+  toast(sk.ar + ' اتطورت', 'ok');
+  save(); render();
+};
+
+/* ============================== ACHIEVEMENTS ============================== */
+function scrAchievements() {
+  const un = Object.keys(S.ach).length;
+  let html = '<div class="panel glow"><div class="p-head"><div class="p-title"><span class="dot"></span>ACHIEVEMENTS</div>' +
+    '<div class="p-sub">' + un + ' من ' + ACHS.length + '</div></div>' +
+    '<div class="bar gold"><i style="width:' + (un / ACHS.length * 100) + '%"></i></div></div>';
+  html += '<div class="panel"><div class="grid2">';
+  ACHS.forEach(a => {
+    const got = !!S.ach[a.id];
+    html += '<div class="stat ' + (got ? '' : '') + '" style="' + (got ? 'border-color:rgba(255,200,87,.5);box-shadow:0 0 14px rgba(255,200,87,.12)' : 'opacity:.55') + '">' +
+      '<div class="ach-ico">' + ic(a.ico) + '</div>' +
+      '<div class="card-name" style="font-size:12.5px;margin-top:4px">' + esc(a.name) + '</div>' +
+      '<div class="k">' + esc(a.desc) + '</div>' +
+      (got ? '<div class="tiny" style="color:var(--gold);margin-top:4px">' + fmtD(S.ach[a.id].at) + '</div>' : '') +
+      '</div>';
+  });
+  html += '</div></div>';
+  return html;
+}
+
+/* ============================== CHARTS ============================== */
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function prepCanvas(cv) {
+  if (!cv) return null;
+  const dpr = window.devicePixelRatio || 1;
+  const r = cv.getBoundingClientRect();
+  const w = Math.max(120, r.width), h = Math.max(80, r.height);
+  cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+function drawLine(cv, series, labels) {
+  const p = prepCanvas(cv); if (!p) return;
+  const { ctx, w, h } = p;
+  const padL = 16, padR = 14, padT = 10, padB = 18;
+  const all = series.reduce((a, s) => a.concat(s.data), []);
+  const max = Math.max(10, ...all) * 1.15;
+  ctx.strokeStyle = 'rgba(70,170,255,.14)'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 3; i++) {
+    const y = padT + (h - padT - padB) * i / 3;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+  }
+  const n = Math.max(1, (series[0] ? series[0].data.length : 1) - 1);
+  series.forEach(s => {
+    const grad = ctx.createLinearGradient(0, padT, 0, h - padB);
+    grad.addColorStop(0, s.color + '88'); grad.addColorStop(1, s.color + '00');
+    ctx.beginPath();
+    s.data.forEach((v, i) => {
+      const x = padL + (w - padL - padR) * (n ? i / n : .5);
+      const y = padT + (h - padT - padB) * (1 - v / max);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    if (s.fill) {
+      const lastX = padL + (w - padL - padR) * (n ? (s.data.length - 1) / n : .5);
+      ctx.lineTo(lastX, h - padB); ctx.lineTo(padL, h - padB); ctx.closePath();
+      ctx.fillStyle = grad; ctx.fill();
+      ctx.beginPath();
+      s.data.forEach((v, i) => {
+        const x = padL + (w - padL - padR) * (n ? i / n : .5);
+        const y = padT + (h - padT - padB) * (1 - v / max);
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      });
+    }
+    ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+    ctx.shadowColor = s.color; ctx.shadowBlur = 8;
+    ctx.stroke(); ctx.shadowBlur = 0;
+    s.data.forEach((v, i) => {
+      const x = padL + (w - padL - padR) * (n ? i / n : .5);
+      const y = padT + (h - padT - padB) * (1 - v / max);
+      ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fillStyle = s.color; ctx.fill();
+    });
+  });
+  ctx.fillStyle = 'rgba(128,152,189,.85)'; ctx.font = '9px ui-monospace,monospace'; ctx.textAlign = 'center';
+  (labels || []).forEach((lb, i) => {
+    if ((labels.length > 7) && i % 2) return;
+    const x = padL + (w - padL - padR) * (n ? i / n : .5);
+    ctx.fillText(lb, x, h - 5);
+  });
+}
+function drawBars(cv, data, labels, color) {
+  const p = prepCanvas(cv); if (!p) return;
+  const { ctx, w, h } = p;
+  const padB = 18, padT = 8;
+  const max = Math.max(1, ...data);
+  const n = data.length || 1;
+  const bw = (w - 16) / n;
+  data.forEach((v, i) => {
+    const bh = (h - padT - padB) * (v / max);
+    const x = 8 + i * bw + bw * 0.18;
+    const y = h - padB - bh;
+    const g = ctx.createLinearGradient(0, y, 0, h - padB);
+    g.addColorStop(0, color); g.addColorStop(1, color + '22');
+    ctx.fillStyle = g;
+    const rr = Math.min(4, bw * 0.3);
+    ctx.beginPath();
+    ctx.moveTo(x, h - padB); ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.lineTo(x + bw * 0.64 - rr, y);
+    ctx.quadraticCurveTo(x + bw * 0.64, y, x + bw * 0.64, y + rr);
+    ctx.lineTo(x + bw * 0.64, h - padB); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(128,152,189,.85)'; ctx.font = '9px ui-monospace,monospace'; ctx.textAlign = 'center';
+    if (n <= 10 || i % 2 === 0) ctx.fillText(labels[i] || '', x + bw * 0.32, h - 5);
+  });
+}
+function drawRadar(cv, vals, names) {
+  const p = prepCanvas(cv); if (!p) return;
+  const { ctx, w, h } = p;
+  const cx = w / 2, cy = h / 2 + 2, R = Math.min(w, h) / 2 - 16;
+  const n = vals.length;
+  const max = Math.max(...vals, 15);
+  ctx.strokeStyle = 'rgba(70,170,255,.16)';
+  for (let ring = 1; ring <= 3; ring++) {
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / n;
+      const r = R * ring / 3;
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  vals.forEach((v, i) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / n;
+    const r = R * (v / max);
+    const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(53,230,255,.16)'; ctx.fill();
+  ctx.strokeStyle = '#35e6ff'; ctx.lineWidth = 1.6; ctx.shadowColor = '#35e6ff'; ctx.shadowBlur = 8; ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(128,152,189,.9)'; ctx.font = '8.5px ui-monospace,monospace'; ctx.textAlign = 'center';
+  names.forEach((nm, i) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / n;
+    ctx.fillText(nm, cx + Math.cos(a) * (R + 10), cy + Math.sin(a) * (R + 10) + 3);
+  });
+}
+
+/* ============================== EVOLUTION ============================== */
+function evoDays(limit) {
+  const keys = Object.keys(S.evo).sort();
+  return keys.slice(-(limit || 14));
+}
+function scrEvolution() {
+  const keys = evoDays(14);
+  const xpSeries = keys.map(k => S.evo[k].xp || 0);
+  const doneSeries = keys.map(k => S.evo[k].done || 0);
+  const failSeries = keys.map(k => S.evo[k].failed || 0);
+  const labels = keys.map(k => k.slice(5));
+  const attrs = ATTRS.map(a => S.player.attrs[a.k] || 10);
+  const totalXp = S.stats.xpEarned;
+  const totalDone = S.player.questsDone;
+  const studyMin = keys.reduce((a, k) => a + ((S.evo[k].byCat && S.evo[k].byCat.study) || 0), 0);
+
+  let html = '<div class="panel glow"><div class="p-head"><div class="p-title"><span class="dot"></span>PLAYER EVOLUTION</div>' +
+    '<div class="p-sub">' + keys.length + ' يوم مسجل</div></div>' +
+    '<div class="grid3">' +
+      '<div class="stat"><div class="v">' + S.player.level + '</div><div class="k">LEVEL</div></div>' +
+      '<div class="stat green"><div class="v">' + totalDone + '</div><div class="k">مهام</div></div>' +
+      '<div class="stat gold"><div class="v">' + arNum(totalXp) + '</div><div class="k">XP كلي</div></div>' +
+    '</div></div>';
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>XP / DAY</div>' +
+    '<div class="p-sub">آخر ' + keys.length + ' يوم</div></div>' +
+    '<div class="chart-wrap"><canvas class="chart" id="c-xp"></canvas></div>' +
+    '<div class="legend"><span><i style="background:#35e6ff"></i>XP مكتسب</span></div>' +
+    (keys.length < 2 ? '<div class="tiny" style="margin-top:8px">الرسم بيبدأ يبان من تاني يوم استخدام. الأرقام دي من سجلك الفعلي مش تقديرات.</div>' : '') +
+    '</div>';
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>QUESTS</div>' +
+    '<div class="p-sub">مكتمل / فاشل</div></div>' +
+    '<div class="chart-wrap"><canvas class="chart" id="c-q"></canvas></div>' +
+    '<div class="legend"><span><i style="background:#3ddc97"></i>مكتمل</span><span><i style="background:#ff4d6d"></i>فاشل</span></div></div>';
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>ATTRIBUTES</div></div>' +
+    '<div class="chart-wrap" style="height:190px"><canvas class="chart" id="c-radar"></canvas></div></div>';
+
+  // comparison
+  const start = S.createdAt;
+  const marks = [1, 7, 30, 90, 180, 365];
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>DAY 1 → DAY 365</div></div>' +
+    '<div class="tiny" style="margin-bottom:8px">مقارنة ببيانات حقيقية. الأيام اللي لسه مجتش مكتوب عليها "لسه".</div>' +
+    marks.map(d => {
+      const dayDate = new Date(new Date(start).getTime() + (d - 1) * 86400000);
+      const reached = new Date() >= dayDate;
+      const key = dkey(dayDate);
+      const row = S.evo[key];
+      if (!reached) return '<div class="kv"><span>DAY ' + d + '</span><span style="color:var(--dim2)">لسه</span></div>';
+      if (!row) return '<div class="kv"><span>DAY ' + d + '</span><span style="color:var(--dim2)">مفيش نشاط</span></div>';
+      return '<div class="kv"><span>DAY ' + d + ' · ' + key.slice(5) + '</span><span>LV ' + (row.level || '-') + ' · ' + (row.done || 0) + ' مهمة · ' + (row.xp || 0) + ' XP</span></div>';
+    }).join('') + '</div>';
+
+  // timeline
+  const miles = S.log.filter(l => ['level', 'rank', 'ach', 'shadow', 'boss', 'dungeon'].includes(l.type)).slice(0, 12);
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>MILESTONES</div></div>' +
+    (miles.length ? '<div class="tl">' + miles.map(m =>
+      '<div class="tl-item"><span class="when">' + fmtD(m.t) + '</span>' + esc(m.text) + '</div>').join('') + '</div>'
+      : '<div class="empty">أول إنجاز هيتسجل هنا.</div>') + '</div>';
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>EXPORT</div></div>' +
+    '<div class="btn-row"><button class="btn sm primary" data-act="export-report">حمّل تقرير CSV</button>' +
+    '<button class="btn sm" data-act="export">نسخة احتياطية JSON</button></div></div>';
+  return html;
+}
+
+/* ============================== HISTORY ============================== */
+let HFILTER = 'all';
+function scrHistory() {
+  const st = S.stats;
+  let html = '<div class="panel"><div class="p-head"><div class="p-title"><span class="dot"></span>SYSTEM HISTORY</div></div>' +
+    '<div class="grid3">' +
+      '<div class="stat"><div class="v">' + arNum(st.xpEarned) + '</div><div class="k">XP مكتسب</div></div>' +
+      '<div class="stat red"><div class="v">' + arNum(st.xpLost) + '</div><div class="k">XP خسرته</div></div>' +
+      '<div class="stat gold"><div class="v">' + arNum(st.goldEarned) + '</div><div class="k">ذهب مكتسب</div></div>' +
+      '<div class="stat violet"><div class="v">' + arNum(st.goldSpent) + '</div><div class="k">ذهب مصروف</div></div>' +
+      '<div class="stat green"><div class="v">' + S.player.questsDone + '</div><div class="k">مهام مكتملة</div></div>' +
+      '<div class="stat red"><div class="v">' + S.player.questsFailed + '</div><div class="k">مهام فاشلة</div></div>' +
+    '</div>' +
+    '<div class="divider"></div><div class="p-title small" style="margin-bottom:7px">BY CATEGORY</div>' +
+    Object.keys(CATS).filter(c => (st.byCat[c] || 0) > 0).map(c =>
+      '<div class="kv"><span>' + ic(CATS[c].ico) + ' ' + CATS[c].ar + '</span><span>' + (st.byCat[c] || 0) + '</span></div>').join('') +
+    '</div>';
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>TRANSACTIONS</div>' +
+    '<div class="p-sub">' + S.ledger.length + '</div></div>' +
+    '<div class="scroll-x" style="margin-bottom:9px">' +
+      [['all', 'الكل'], ['xp', 'XP'], ['gold', 'ذهب']].map(f =>
+        '<button class="chip ' + (HFILTER === f[0] ? 'on' : '') + '" data-act="hfilter" data-f="' + f[0] + '">' + f[1] + '</button>').join('') +
+    '</div>';
+  const rows = S.ledger.filter(l => HFILTER === 'all' || l.kind === HFILTER).slice(0, 60);
+  if (!rows.length) html += '<div class="empty">مفيش حركات لسه.</div>';
+  else rows.forEach(l => {
+    html += '<div class="kv"><span>' + esc(l.reason || '—') + '<br><span class="tiny">' + fmtD(l.t) + '</span></span>' +
+      '<span style="color:' + (l.d > 0 ? 'var(--green)' : 'var(--red)') + '">' + (l.d > 0 ? '+' : '') + l.d + ' ' + (l.kind === 'xp' ? 'XP' : '◈') + '</span></div>';
+  });
+  html += '</div>';
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>ALL EVENTS</div></div>' +
+    (S.log.length ? '<div class="tl">' + S.log.slice(0, 40).map(l =>
+      '<div class="tl-item"><span class="when">' + fmtD(l.t) + ' · ' + l.type + '</span>' + esc(l.text) + '</div>').join('') + '</div>'
+      : '<div class="empty">لسه مفيش أحداث.</div>') + '</div>';
+  return html;
+}
+ACTIONS['hfilter'] = ds => { HFILTER = ds.f; render(); };
+
+/* ============================== SETTINGS ============================== */
+function scrSettings() {
+  const st = S.settings;
+  const sw = (on, act, data) => '<div class="sw ' + (on ? 'on' : '') + '" data-act="' + act + '"' + (data || '') + ' role="switch" aria-checked="' + (!!on) + '"></div>';
+  let html = '<div class="panel"><div class="p-head"><div class="p-title"><span class="dot"></span>SETTINGS</div></div>' +
+    '<div class="setup"><label>اسم اللاعب</label><input id="s-name" value="' + esc(S.player.name) + '" maxlength="24"></div>' +
+    '<div class="btn-row" style="margin-top:9px"><button class="btn sm primary" data-act="save-name">حفظ الاسم</button></div></div>';
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>SOUND &amp; VOICE</div></div>' +
+    '<div class="switch"><div class="lab">صوت النظام (كلام)<small>بيقرأ إشعارات النظام بصوت الموبايل</small></div>' + sw(st.voice, 'toggle', ' data-k="voice"') + '</div>' +
+    '<div class="switch"><div class="lab">مؤثرات صوتية<small>أصوات النظام الأصلية من المتصفح</small></div>' + sw(!st.silent, 'toggle', ' data-k="sfxOn"') + '</div>' +
+    '<div class="switch"><div class="lab">وضع صامت<small>يقفل كل الأصوات</small></div>' + sw(st.silent, 'toggle', ' data-k="silent"') + '</div>' +
+    '<div style="margin-top:11px"><div class="row spread tiny"><span>مستوى الصوت</span><span id="vol-lbl">' + Math.round(st.volume * 100) + '%</span></div>' +
+    '<input id="s-vol" type="range" min="0" max="100" value="' + Math.round(st.volume * 100) + '" style="width:100%;margin-top:7px" data-act="volume"></div>' +
+    '<div class="p-title small" style="margin:12px 0 6px">SOUND CATEGORIES</div>' +
+    Object.keys(st.sfx).map(k => '<div class="switch"><div class="lab">' + ({
+      quest: 'تفعيل مهمة', complete: 'إكمال مهمة', fail: 'فشل مهمة', level: 'ارتفاع مستوى', rank: 'ترقية رتبة',
+      ach: 'إنجاز', emergency: 'مهمة طارئة', boss: 'انتصار على زعيم', item: 'حصول على عنصر'
+    }[k] || k) + '</div>' + sw(st.sfx[k], 'toggle-sfx', ' data-k="' + k + '"') + '</div>').join('') +
+    '<div class="btn-row" style="margin-top:11px"><button class="btn xs" data-act="test-sfx">جرّب المؤثرات</button>' +
+    '<button class="btn xs" data-act="test-voice">جرّب الصوت</button></div></div>';
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>NOTIFICATIONS</div></div>' +
+    '<div class="switch"><div class="lab">' + (androidShell() ? 'إشعارات THE SYSTEM' : 'إشعارات المتصفح') + '<small>' +
+      (androidShell() ? (canNotify() ? 'مسموح من أندرويد' : 'أندرويد لسه مش سامح بظهور الإشعارات') : (canNotify() ? 'مسموح من المتصفح' : 'لسه مطلوب إذن من المتصفح')) +
+    '</small></div>' + sw(st.notify, 'ask-notify') + '</div>' +
+    '<div class="btn-row" style="margin-top:10px"><button class="btn xs primary" data-act="test-notify">جرّب إشعار</button>' +
+    '<button class="btn xs" data-act="go" data-scr="history">السجل</button></div>' +
+    '<div class="tiny" style="margin-top:9px;line-height:1.8">' + (androidShell()
+      ? 'النظام بيحاول يبعت تذكير عند بداية يوم المهام وتذكير واحد لو فيه مهام قرب وقتها يخلص. أندرويد ممكن يأخّر الإشعارات بسبب توفير البطارية.'
+      : 'إشعارات المتصفح محتاجة الصفحة تفضل مفتوحة.') + '</div></div>';
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>SYSTEM</div></div>' +
+    '<div class="switch"><div class="lab">وضع الاستشفاء<small>يوقف المهام الجديدة والعقوبات — للمرض أو الإصابة أو الطوارئ</small></div>' + sw(st.recovery, 'toggle', ' data-k="recovery"') + '</div>' +
+    '<div class="switch"><div class="lab">سينمائية الدخول<small>عرض قصير كل مرة تفتح التطبيق</small></div>' + sw(st.cinematic, 'toggle', ' data-k="cinematic"') + '</div>' +
+    '<div class="switch"><div class="lab">تقليل الحركة<small>للموبايلات البطيئة أو لو الحركة بتتعبك</small></div>' + sw(st.reduced, 'toggle', ' data-k="reduced"') + '</div>' +
+    '<div class="setup" style="margin-top:10px"><label>وقت تصفير اليوم</label><select id="s-reset" data-act="reset-hour">' +
+    [0, 1, 2, 3, 4, 5, 6].map(h => '<option value="' + h + '"' + (st.resetHour === h ? ' selected' : '') + '>' + pad2(h) + ':00</option>').join('') +
+    '</select></div>' +
+    '<div class="tiny" style="margin-top:7px">اليوم بيتقفل الساعة ' + pad2(st.resetHour) + ':00. المهام اللي لسه مفتوحة بتتحوّل لمنطقة العقاب.</div></div>';
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>DATA</div></div>' +
+    '<div class="tiny" style="margin-bottom:9px">كل بياناتك متخزنة على جهازك بس. مفيش حساب ولا سيرفر ولا إنترنت.</div>' +
+    '<div class="btn-row"><button class="btn sm primary" data-act="export">نسخة احتياطية</button>' +
+    '<button class="btn sm" data-act="import">استرجاع نسخة</button></div>' +
+    '<div class="divider"></div>' +
+    '<div class="btn-row"><button class="btn sm danger" data-act="reset">مسح كل البيانات</button></div></div>';
+
+  html += '<div class="panel"><div class="p-head"><div class="p-title small"><span class="dot"></span>ABOUT</div></div>' +
+    '<div class="kv"><span>الإصدار</span><span>1.0</span></div>' +
+    '<div class="kv"><span>بداية الرحلة</span><span>' + fmtD(S.createdAt) + '</span></div>' +
+    '<div class="kv"><span>أيام الاستخدام</span><span>' + (daysBetween(S.createdAt, nowISO()) + 1) + '</span></div>' +
+    '<div class="tiny" style="margin-top:9px;line-height:1.9">THE SYSTEM — نظام تطور حياتي. مبني على فكرة إن يومك لعبة، ومكاسبك فيها حقيقية. ' +
+    'الرسومات والأصوات كلها أصلية ومصنوعة هنا. مفيش أي محتوى محمي بحقوق.</div></div>';
+  return html;
+}
+
+ACTIONS['save-name'] = () => {
+  const v = ($('#s-name') || {}).value || '';
+  if (!v.trim()) return;
+  S.player.name = v.trim().slice(0, 24);
+  toast('الاسم اتحدّث', 'ok');
+  save(); render();
+};
+ACTIONS['toggle'] = ds => {
+  const k = ds.k;
+  if (k === 'sfxOn') { S.settings.silent = !S.settings.silent; }
+  else S.settings[k] = !S.settings[k];
+  if (k === 'reduced') document.body.classList.toggle('reduced', S.settings.reduced);
+  save(); render();
+};
+ACTIONS['toggle-sfx'] = ds => { S.settings.sfx[ds.k] = !S.settings.sfx[ds.k]; save(); render(); };
+ACTIONS['volume'] = (ds, el) => { };
+ACTIONS['test-sfx'] = () => { ['quest', 'complete', 'level', 'ach'].forEach((k, i) => setTimeout(() => SFX.play(k), i * 420)); toast('بيتشغل...', 'ok'); };
+ACTIONS['test-voice'] = () => { voice('النظام شغال. ابدأ مهمتك'); toast('الصوت اتشغل', 'ok'); };
+ACTIONS['ask-notify'] = async () => { const ok = await askNotify(); render(); };
+ACTIONS['test-notify'] = () => {
+  if (!S.settings.notify) { toast('فعّل الإشعارات الأول', 'warn'); return; }
+  if (androidShell()) {
+    if (!nativeNotifications()) { toast('حدّث Android System WebView لتفعيل الإشعارات', 'warn'); return; }
+    if (!canNotify()) { sendNative({type: 'permission'}); return; }
+    sendNative({type: 'test'});
+    return;
+  }
+  notify('THE SYSTEM', 'ده إشعار تجريبي — النظام شغال', { kind: 'ok', sfx: false });
+};
+ACTIONS['reset-hour'] = () => {
+  const v = parseInt(($('#s-reset') || {}).value, 10);
+  if (!isNaN(v)) { S.settings.resetHour = v; save(); render(); }
+};
+ACTIONS['export'] = () => {
+  download('the-system-backup-' + todayKey() + '.json', JSON.stringify(S, null, 1), 'application/json');
+  toast('النسخة الاحتياطية اتحملت', 'ok');
+};
+ACTIONS['export-report'] = () => {
+  const keys = Object.keys(S.evo).sort();
+  let csv = 'date,xp,gold,quests_done,quests_failed,level\n';
+  keys.forEach(k => {
+    const e = S.evo[k];
+    csv += [k, e.xp || 0, e.gold || 0, e.done || 0, e.failed || 0, e.level || ''].join(',') + '\n';
+  });
+  download('the-system-progress-' + todayKey() + '.csv', '\ufeff' + csv, 'text/csv');
+  toast('التقرير اتحمل', 'ok');
+};
+ACTIONS['import'] = () => {
+  const inp = $('#file-in');
+  if (!inp) return;
+  inp.click();
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      try {
+        const d = JSON.parse(fr.result);
+        if (!d || !d.player || !d.quests) throw new Error('bad file');
+        S = deepDefaults(d, freshState());
+        save(); render();
+        toast('النسخة اتسترجعت', 'ok');
+        notify('SYSTEM', 'تم استرجاع النسخة الاحتياطية', { kind: 'ok', sfx: false });
+      } catch (e) { toast('الملف مش صالح', 'err'); }
+    };
+    fr.readAsText(f);
+  };
+};
+ACTIONS['reset'] = () => {
+  openModal('RESET', '<div class="tiny" style="line-height:1.9">هتمسح كل التقدم: المستوى، المهام، الذهب، الظلال، السجل. مفيش رجوع إلا لو عندك نسخة احتياطية.</div>',
+    '<button class="btn sm danger" data-act="reset-do">امسح كل حاجة</button>' +
+    '<button class="btn sm ghost" data-act="modal-close">إلغاء</button>');
+};
+ACTIONS['reset-do'] = () => {
+  localStorage.removeItem(STORE_KEY);
+  S = freshState();
+  save();
+  closeModal();
+  CUR = 'home';
+  render();
+  toast('البيانات اتمسحت', 'ok');
+};
+
+function download(name, text, mime) {
+  const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+
+/* after render: charts + inputs */
+function afterRender() {
+  if (CUR === 'evolution') {
+    const keys = evoDays(14);
+    const labels = keys.map(k => k.slice(5));
+    const c1 = $('#c-xp');
+    if (c1) drawLine(c1, [{ data: keys.map(k => S.evo[k].xp || 0), color: '#35e6ff', fill: true }], labels);
+    const c2 = $('#c-q');
+    if (c2) {
+      const p = prepCanvas(c2);
+      if (p) {
+        const { ctx, w, h } = p;
+        const done = keys.map(k => S.evo[k].done || 0);
+        const fail = keys.map(k => S.evo[k].failed || 0);
+        const max = Math.max(1, ...done, ...fail);
+        const padB = 18, padT = 8, n = keys.length || 1;
+        const bw = (w - 16) / n;
+        done.forEach((v, i) => {
+          const bh = (h - padT - padB) * (v / max);
+          const x = 8 + i * bw + bw * 0.12;
+          ctx.fillStyle = '#3ddc97';
+          ctx.fillRect(x, h - padB - bh, bw * 0.34, bh);
+          const bh2 = (h - padT - padB) * ((fail[i] || 0) / max);
+          ctx.fillStyle = '#ff4d6d';
+          ctx.fillRect(x + bw * 0.42, h - padB - bh2, bw * 0.34, bh2);
+          ctx.fillStyle = 'rgba(128,152,189,.85)'; ctx.font = '9px ui-monospace,monospace'; ctx.textAlign = 'center';
+          if (n <= 10 || i % 2 === 0) ctx.fillText(labels[i] || '', x + bw * 0.4, h - 5);
+        });
+      }
+    }
+    const c3 = $('#c-radar');
+    if (c3) drawRadar(c3, ATTRS.map(a => S.player.attrs[a.k] || 10), ATTRS.map(a => a.k));
+  }
+  const vol = $('#s-vol');
+  if (vol) {
+    vol.addEventListener('input', e => {
+      S.settings.volume = clamp(parseInt(e.target.value, 10) / 100, 0, 1);
+      const lbl = $('#vol-lbl'); if (lbl) lbl.textContent = Math.round(S.settings.volume * 100) + '%';
+      saveSoon();
+    });
+    vol.addEventListener('change', () => { SFX.play('quest'); });
+  }
+  const rs = $('#s-reset');
+  if (rs) rs.addEventListener('change', e => { S.settings.resetHour = parseInt(e.target.value, 10) || 0; save(); render(); });
+}
+
+/* ============================== AWAKENING / CINEMATIC ============================== */
+const AW_LINES = [
+  '[ SYSTEM INITIALIZATION ]',
+  'Player detected.',
+  'Analyzing player information...',
+  'Initializing status window...',
+  'Welcome to THE SYSTEM.'
+];
+
+function startAwakening() {
+  const box = $('#awaken');
+  box.classList.remove('hidden');
+  box.innerHTML = '<div class="aw-title">SYSTEM</div>' +
+    '<div class="aw-lines" id="aw-lines"></div>' +
+    '<div class="aw-skip"><button class="btn ghost sm" data-act="aw-skip">تخطي</button></div>';
+  const linesEl = $('#aw-lines');
+  AW_LINES.forEach((l, i) => {
+    setTimeout(() => {
+      const d = document.createElement('div');
+      d.className = 'aw-line';
+      d.textContent = l;
+      linesEl.appendChild(d);
+      SFX.play('tick');
+      if (i === AW_LINES.length - 1) setTimeout(awakenSetup, 900);
+    }, 520 * i);
+  });
+  window.__awTimer = setTimeout(awakenSetup, 520 * AW_LINES.length + 1400);
+}
+
+function awakenSetup() {
+  clearTimeout(window.__awTimer);
+  const box = $('#awaken');
+  if (!box || box.classList.contains('hidden')) return;
+  if ($('#aw-form')) return;
+  box.innerHTML =
+    '<div class="aw-title" style="font-size:clamp(20px,6vw,30px)">AWAKENING</div>' +
+    '<div class="setup" id="aw-form">' +
+      '<div class="tiny center" style="margin-bottom:12px;line-height:1.9">النظام محتاج بيانات بسيطة عشان يبدأ.<br>كل حاجة بتتخزن على جهازك بس.</div>' +
+      '<label>اسم اللاعب</label><input id="aw-name" placeholder="اكتب اسمك" maxlength="24" value="">' +
+      '<label>أهدافك الحقيقية (سطر لكل هدف)</label><textarea id="aw-goals" placeholder="مثال:&#10;أوصل ١٠ آلاف جنيه من الكليبنج&#10;أخس ٥ كيلو&#10;أتعلم إنجليزي للمحادثة"></textarea>' +
+      '<label>يومك شكلها إيه؟</label><textarea id="aw-schedule" placeholder="مثال: بصحى ٨، جيم ٦ المغرب، مذاكرة بالليل"></textarea>' +
+      '<label>شدة المهام اليومية</label><select id="aw-diff">' +
+        '<option value="light">خفيف — ٣ مهام في اليوم</option>' +
+        '<option value="normal" selected>عادي — ٥ مهام في اليوم</option>' +
+        '<option value="intense">مركز — ٧ مهام في اليوم</option>' +
+      '</select>' +
+      '<label>وقت تصفير اليوم</label><select id="aw-reset">' +
+        [0, 1, 2, 3, 4, 5, 6].map(h => '<option value="' + h + '"' + (h === 0 ? ' selected' : '') + '>' + pad2(h) + ':00</option>').join('') +
+      '</select>' +
+      '<label>الإشعارات</label>' +
+      '<div class="switch" style="border:0;padding:4px 0"><div class="lab">فعّل إشعارات النظام<small>تذكيرات المهام والمواعيد</small></div>' +
+        '<div class="sw" id="aw-notify" data-act="aw-toggle-notify" role="switch" aria-checked="false"></div></div>' +
+      '<div class="btn-row" style="margin-top:14px">' +
+        '<button class="btn primary block" data-act="aw-finish">ابدأ اللعبة</button>' +
+      '</div>' +
+      '<div class="tiny center" style="margin-top:10px">مستوى ١ · رتبة E · صفر XP</div>' +
+    '</div>';
+}
+
+ACTIONS['aw-toggle-notify'] = async () => {
+  const el = $('#aw-notify');
+  if (!el) return;
+  const ok = await askNotify();
+  el.classList.toggle('on', !!ok);
+  el.setAttribute('aria-checked', String(!!ok));
+};
+ACTIONS['aw-skip'] = () => { awakenSetup(); };
+
+ACTIONS['aw-finish'] = () => {
+  const name = (($('#aw-name') || {}).value || '').trim() || 'اللاعب';
+  const goals = (($('#aw-goals') || {}).value || '').trim();
+  const schedule = (($('#aw-schedule') || {}).value || '').trim();
+  const diff = (($('#aw-diff') || {}).value) || 'normal';
+  const reset = parseInt((($('#aw-reset') || {}).value) || '0', 10);
+  S.player.name = name.slice(0, 24);
+  S.player.goals = goals;
+  S.player.schedule = schedule;
+  S.player.diffPref = diff;
+  S.settings.resetHour = reset;
+  S.introDone = true;
+  S.createdAt = nowISO();
+  S.day.key = '';
+  rollDay();
+  // main quests from goals
+  goals.split('\n').map(g => g.trim()).filter(Boolean).slice(0, 3).forEach((g, i) => {
+    addQuest({
+      name: 'الهدف الرئيسي: ' + g.slice(0, 50), desc: 'هدف طويل المدى — بيتقدم بخطوات صغيرة.',
+      type: 'main', diff: 'legendary', cat: 'custom', prog: { cur: 0, max: 1 }, source: 'system'
+    });
+  });
+  log('system', 'النظام اتفعّل للاعب ' + S.player.name);
+  save();
+  $('#awaken').classList.add('hidden');
+  $('#awaken').innerHTML = '';
+  go('home');
+  setTimeout(() => {
+    SFX.play('level');
+    voice('مرحبا ' + S.player.name + '. النظام شغال');
+    toast('THE SYSTEM شغال — ابدأ أول مهمة', 'xp');
+  }, 400);
+};
+
+function showLogin() {
+  const box = $('#awaken');
+  box.classList.remove('hidden');
+  box.innerHTML = '<div class="aw-title" style="font-size:clamp(18px,5vw,26px)">SYSTEM ONLINE</div>' +
+    '<div class="aw-lines" style="min-height:auto">' +
+      '<div class="aw-line">Player: ' + esc(S.player.name) + '</div>' +
+      '<div class="aw-line">LEVEL ' + S.player.level + ' · ' + S.player.rank + '-RANK</div>' +
+      '<div class="aw-line">' + (S.quests.filter(q => q.status === 'active').length) + ' QUEST(S) ACTIVE</div>' +
+    '</div>' +
+    '<div class="aw-skip"><button class="btn ghost sm" data-act="login-skip">دخول</button></div>';
+  window.__loginTimer = setTimeout(hideLogin, 2200);
+}
+function hideLogin() {
+  clearTimeout(window.__loginTimer);
+  const box = $('#awaken');
+  box.classList.add('hidden');
+  box.innerHTML = '';
+}
+ACTIONS['login-skip'] = () => hideLogin();
+
+/* ============================== PARTICLES ============================== */
+function initFX() {
+  const cv = $('#fx');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  let w = 0, h = 0, pts = [];
+  function size() {
+    w = cv.width = Math.floor(window.innerWidth * (window.devicePixelRatio || 1));
+    h = cv.height = Math.floor(window.innerHeight * (window.devicePixelRatio || 1));
+    cv.style.width = window.innerWidth + 'px';
+    cv.style.height = window.innerHeight + 'px';
+    pts = Array.from({ length: 34 }).map(() => ({
+      x: Math.random() * w, y: Math.random() * h,
+      r: (Math.random() * 1.6 + .5) * (window.devicePixelRatio || 1),
+      vx: (Math.random() - .5) * .18, vy: -Math.random() * .35 - .05,
+      a: Math.random() * .5 + .15, hue: Math.random() > .55 ? '53,230,255' : '139,92,246'
+    }));
+  }
+  size();
+  window.addEventListener('resize', size);
+  let raf = null;
+  function frame() {
+    if (!S || S.settings.reduced || document.hidden) { raf = null; return; }
+    ctx.clearRect(0, 0, w, h);
+    pts.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+      if (p.x < -10) p.x = w + 10; if (p.x > w + 10) p.x = -10;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, 7);
+      ctx.fillStyle = 'rgba(' + p.hue + ',' + p.a + ')';
+      ctx.shadowColor = 'rgba(' + p.hue + ',.8)'; ctx.shadowBlur = 8;
+      ctx.fill();
+    });
+    ctx.shadowBlur = 0;
+    raf = requestAnimationFrame(frame);
+  }
+  frame();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !raf && S && !S.settings.reduced) frame();
+  });
+}
+
+/* ============================== TICK ============================== */
+function tick() {
+  if (!S) return;
+  // focus timer
+  if (S.focus.running) {
+    const left = focusLeft();
+    const el = $('#focus-left');
+    if (el) el.textContent = fmtMS(left);
+    if (left <= 0) { finishFocus(); render(); }
+  }
+  // day rollover
+  if (!S.day.key || S.day.key < todayKey()) { rollDay(); render(); }
+  // overdue reminders
+  const now = Date.now();
+  S.quests.forEach(q => {
+    if (q.status !== 'active' || !q.deadline || q.reminded) return;
+    const left = new Date(q.deadline).getTime() - now;
+    if (left < 0) {
+      q.reminded = true;
+      notify('QUEST OVERDUE', q.name + ' — فات ميعادها', { kind: 'warn', sfxName: 'fail' });
+      saveSoon();
+    } else if (left < 3600000 && S.skills.time > 0) {
+      q.reminded = true;
+      notify('QUEST DUE SOON', q.name + ' — فاضل أقل من ساعة', { kind: 'warn', sfxName: 'quest' });
+      saveSoon();
+    }
+  });
+  checkBossDeadlines();
+}
+
+/* ============================== BOOT ============================== */
+function boot() {
+  S = loadState();
+  document.body.classList.toggle('reduced', !!(S && S.settings.reduced));
+  if (!S) {
+    S = freshState();
+    save();
+    initFX();
+    startAwakening();
+    setInterval(tick, 15000);
+    return;
+  }
+  syncSystemNotifications();
+  initFX();
+  const rolled = rollDay();
+  if (rolled) log('system', 'يوم جديد — النظام جهّز مهامك');
+  CUR = 'home';
+  render();
+  if (S.settings.cinematic && S.introDone) showLogin();
+  tick();
+  setInterval(tick, 15000);
+}
+
+/* global click router */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]');
+  if (!t) return;
+  const name = t.dataset.act;
+  if (!name) return;
+  if (name === 'volume') return;
+  e.preventDefault();
+  const fn = ACTIONS[name];
+  if (!fn) { console.warn('missing action:', name); return; }
+  try { fn(t.dataset || {}, t); } catch (err) { console.error('action failed', name, err); toast('حصل خطأ: ' + name, 'err'); }
+});
+
+window.addEventListener('pagehide', () => { if (S) save(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (S) save(); }
+  else if (S) { if (!S.day.key || S.day.key < todayKey()) { rollDay(); render(); } }
+});
+
+/* test hooks (used by automated checks) */
+window.__SYS = {
+  get state() { return S; },
+  ACTIONS, SCREENS, notify,
+  go, render, rollDay, completeQuest, failQuest, addQuest, addXP, addGold,
+  questReward, xpNeed, startDungeon, dungeonMission, startBoss, bossHit,
+  buyItem, exemptPenalty, rollRandom, rollEmergency, genDaily, save, loadState
+};
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+</script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));</script>
+</body>
+</html>
